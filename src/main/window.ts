@@ -1,6 +1,12 @@
 import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
 import { BrowserWindow, shell } from 'electron'
+import { isSafeExternalUrl, isTrustedAppUrl } from './security/urls'
+
+function openExternalSafely(url: string): void {
+  if (isSafeExternalUrl(url)) {
+    void shell.openExternal(url)
+  }
+}
 
 export function createMainWindow(): BrowserWindow {
   const window = new BrowserWindow({
@@ -21,19 +27,18 @@ export function createMainWindow(): BrowserWindow {
   })
 
   const rendererUrl = process.env['ELECTRON_RENDERER_URL']
-  const appUrl = rendererUrl ?? pathToFileURL(join(__dirname, '../renderer/index.html')).toString()
 
   // Keep the window on our own document; anything else goes to the OS browser.
   window.webContents.on('will-navigate', (event, url) => {
-    if (url.startsWith(appUrl)) {
+    if (isTrustedAppUrl(url)) {
       return
     }
     event.preventDefault()
-    void shell.openExternal(url)
+    openExternalSafely(url)
   })
 
   window.webContents.setWindowOpenHandler(({ url }) => {
-    void shell.openExternal(url)
+    openExternalSafely(url)
     return { action: 'deny' }
   })
 

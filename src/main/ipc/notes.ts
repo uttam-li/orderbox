@@ -2,15 +2,14 @@ import { ipcMain, type IpcMainInvokeEvent } from 'electron'
 import { IPC } from '@shared/ipc'
 import type { CreateNoteInput } from '@shared/notes'
 import type { NotesRepository } from '../modules/notes/notes.repository'
+import { isTrustedAppUrl } from '../security/urls'
 
 /**
  * Only our own renderer document may call these channels.
  */
 function assertTrustedSender(event: IpcMainInvokeEvent): void {
   const url = event.senderFrame?.url ?? ''
-  const devUrl = process.env['ELECTRON_RENDERER_URL']
-  const trusted = devUrl ? url.startsWith(devUrl) : url.startsWith('file://')
-  if (!trusted) {
+  if (!isTrustedAppUrl(url)) {
     throw new Error('Rejected IPC from an untrusted sender')
   }
 }

@@ -2,6 +2,7 @@ appId: com.example.electron-desktop-app
 productName: Electron Desktop App
 directories:
   output: release
+npmRebuild: false
 files:
   - '!**/.vscode/*'
   - '!src/*'
