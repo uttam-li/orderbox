@@ -1,14 +1,14 @@
-import { DatabaseSync } from 'node:sqlite'
+import Database from 'better-sqlite3'
 
-export type AppDatabase = DatabaseSync
+export type AppDatabase = Database.Database
 
 /**
  * Opens the application database. Callers decide the location; only tests use
  * an in-memory database.
  */
 export function openDatabase(filePath: string): AppDatabase {
-  const db = new DatabaseSync(filePath)
-  db.exec('PRAGMA journal_mode = WAL')
-  db.exec('PRAGMA foreign_keys = ON')
+  const db = new Database(filePath)
+  db.pragma('journal_mode = WAL')
+  db.pragma('foreign_keys = ON')
   return db
 }

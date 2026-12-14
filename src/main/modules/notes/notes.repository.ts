@@ -1,12 +1,19 @@
 import type { CreateNoteInput, Note } from '@shared/notes'
 import type { AppDatabase } from '../../db/database'
 
-function toNote(row: Record<string, unknown>): Note {
+interface NoteRow {
+  id: number
+  title: string
+  body: string
+  created_at: string
+}
+
+function toNote(row: NoteRow): Note {
   return {
-    id: Number(row['id']),
-    title: String(row['title']),
-    body: String(row['body']),
-    createdAt: String(row['created_at'])
+    id: row.id,
+    title: row.title,
+    body: row.body,
+    createdAt: row.created_at
   }
 }
 
@@ -19,7 +26,7 @@ export class NotesRepository {
   list(): Note[] {
     const rows = this.db
       .prepare('SELECT id, title, body, created_at FROM notes ORDER BY id DESC')
-      .all()
+      .all() as NoteRow[]
     return rows.map(toNote)
   }
 
@@ -30,7 +37,7 @@ export class NotesRepository {
 
     const row = this.db
       .prepare('SELECT id, title, body, created_at FROM notes WHERE id = ?')
-      .get(Number(result.lastInsertRowid))
+      .get(result.lastInsertRowid) as NoteRow | undefined
 
     if (!row) {
       throw new Error('Note was inserted but could not be read back')

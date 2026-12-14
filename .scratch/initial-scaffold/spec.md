@@ -35,7 +35,7 @@ Scaffold a working, minimal Electron desktop application: one secure window, a t
 21. As a developer, I want a single `npm test` that runs Vitest against a real in-memory SQLite database, so that repository behavior is tested for real, not mocked.
 22. As a developer, I want lint, format, and typecheck commands, so that style and correctness are enforceable in any editor or CI.
 23. As a developer, I want a packaging command that produces a Windows installer, so that "it runs on my machine" is not the deliverable.
-24. As a developer, I want SQLite to come from the Node runtime Electron already bundles, so that `dev`, `test`, and `package` never need a C++ toolchain or ABI rebuilds.
+24. As a developer, I want the SQLite driver's prebuilt N-API binary to serve both Node and Electron, so that `dev`, `test`, and `package` work without a C++ toolchain or ABI rebuilds.
 25. As a developer, I want the project under git with a sensible `.gitignore`, so that build output, databases, and dependencies never get committed.
 26. As a developer, I want a README describing structure, scripts, and conventions, so that the next person (or agent) can orient in minutes.
 27. As a developer, I want the app name and identifiers centralized, so that renaming the product is a small, mechanical change.
@@ -49,12 +49,12 @@ Scaffold a working, minimal Electron desktop application: one secure window, a t
 - **Window**: a single BrowserWindow, 1200×800, standard OS frame, shown on `ready-to-show`; DevTools opened only in development. `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, preload wired explicitly. A CSP meta tag is set in the renderer HTML.
 - **IPC contract**: channel names and payload types are declared once in shared code. Two channels for the demo: `notes:list` (no input → `Note[]`) and `notes:create` (input `{ title, body? }` → `Note`). Preload exposes a narrow `window.api.notes` object implementing that contract; `ipcRenderer` itself is never exposed. Handlers are thin: validate input, call the repository, return.
 - **Note entity**: `{ id: number; title: string; body: string; createdAt: string }`. The `notes` table has `id INTEGER PRIMARY KEY AUTOINCREMENT`, `title TEXT NOT NULL`, `body TEXT NOT NULL DEFAULT ''`, `created_at TEXT NOT NULL` defaulted to the SQLite timestamp. No update/delete in this scaffold.
-- **Persistence**: SQLite via Node's built-in `node:sqlite` (`DatabaseSync`), opened once in Main at `app.getPath('userData')/app.db`, WAL mode, foreign keys enabled. It is experimental in Node but isolated behind the repository, and it avoids native module compilation entirely. Migrations are numbered `.sql` files applied in filename order inside a transaction, each bumping `PRAGMA user_version`. One initial migration creates `notes`.
+- **Persistence**: SQLite via `better-sqlite3` (N-API build), opened once in Main at `app.getPath('userData')/app.db`, WAL mode, foreign keys enabled. Migrations are numbered `.sql` files applied in filename order inside a transaction, each bumping `PRAGMA user_version`. One initial migration creates `notes`.
 - **Repository**: `NotesRepository` with `list()` and `create(input)`; it is the only code that knows SQL. Constructed with the database connection so tests can inject an in-memory one.
 - **Renderer**: hash router (`/` redirects to `/notes`), TanStack Query provider, notes page using shadcn `Button`, `Input`, and `Card`. Query hooks own fetching/mutating and invalidate the list on create.
 - **Styling**: Tailwind v4 via the Vite plugin; shadcn/ui configured through `components.json` with path aliases into the renderer; theme variables live in the global stylesheet.
 - **Tooling**: ESLint flat config with typescript-eslint, Prettier, Vitest (node environment, Main-side tests only for now).
-- **No native modules**: SQLite ships inside Node/Electron, so there is nothing to compile or rebuild per runtime. If a native dependency is ever added, its ABI handling becomes a new decision.
+- **Native module strategy**: better-sqlite3 13 is N-API with bundled prebuilt binaries, so the same binary runs in Node and Electron. `electron-builder install-app-deps` is intentionally not used: there is nothing to rebuild, and no C++ toolchain is required.
 - **Packaging**: electron-builder with `appId`, `productName`, Windows NSIS target, output to a release folder, native module unpacked from the asar archive. No icon yet (default Electron icon).
 - **Version control**: `git init`, a `.gitignore` covering dependencies, build output, release output, and databases, and one initial commit.
 - **Identity**: package name `electron-desktop-app`, product name "Electron Desktop App", window title matching; all easy to rename later.
@@ -80,6 +80,6 @@ Scaffold a working, minimal Electron desktop application: one secure window, a t
 ## Further Notes
 
 - The hash router is not a stylistic preference: packaged apps load from `file://`, where history-API routing breaks on reload.
-- `node:sqlite` is experimental in Node and prints a warning at startup; it is confined to the repository, so swapping to a native driver later touches one module.
+- better-sqlite3's install script is deliberately left unapproved: it would run `node-gyp`, while the N-API prebuild shipped in the package already works in both runtimes.
 - The notes feature should read as a template: a future feature is a copy of its folder shape with the domain swapped.
 - `.scratch/` holds the issue tracker (this spec and future tickets); it is intentionally tracked by git.

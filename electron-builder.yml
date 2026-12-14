@@ -20,6 +20,8 @@ files:
 win:
   target:
     - nsis
+asarUnpack:
+  - node_modules/better-sqlite3/**
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true

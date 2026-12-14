@@ -2,8 +2,7 @@ import type { AppDatabase } from './database'
 import type { Migration } from './migrations'
 
 export function currentVersion(db: AppDatabase): number {
-  const row = db.prepare('PRAGMA user_version').get() as { user_version?: number } | undefined
-  return Number(row?.user_version ?? 0)
+  return db.pragma('user_version', { simple: true }) as number
 }
 
 /**
@@ -18,15 +17,11 @@ export function runMigrations(db: AppDatabase, migrations: Migration[]): number 
       continue
     }
 
-    db.exec('BEGIN')
-    try {
+    const apply = db.transaction(() => {
       db.exec(migration.sql)
-      db.exec(`PRAGMA user_version = ${migration.version}`)
-      db.exec('COMMIT')
-    } catch (error) {
-      db.exec('ROLLBACK')
-      throw error
-    }
+      db.pragma(`user_version = ${migration.version}`)
+    })
+    apply()
     applied += 1
   }
 

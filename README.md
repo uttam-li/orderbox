@@ -55,9 +55,9 @@ preload method -> React page. Copy its folder shape for a real feature.
 
 - **SQLite lives only in Main.** It is opened at `app.getPath('userData')/app.db` with WAL mode and
   foreign keys enabled. The renderer never sees it.
-- **`node:sqlite` instead of a native driver.** Electron bundles Node, which ships SQLite, so there
-  is no native module to compile or rebuild for an ABI. The API is marked experimental by Node but
-  is isolated behind `NotesRepository`. Swapping drivers later touches one file.
+- **`better-sqlite3`, prebuilt via N-API.** Version 13 is N-API based and ships prebuilt binaries
+  inside the npm package, so one binary serves both plain Node (Vitest) and Electron - no
+  `electron-builder install-app-deps` and no C++ toolchain. It is isolated behind `NotesRepository`.
 - **Typed IPC.** Channel names and payload types live in `src/shared/ipc.ts`; preload exposes only
   `window.api`, never `ipcRenderer`. IPC payloads are validated in Main before use.
 - **Secure window defaults.** `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`,
@@ -66,7 +66,9 @@ preload method -> React page. Copy its folder shape for a real feature.
 - **Plain SQL migrations.** Numbered files applied in order, tracked by `PRAGMA user_version`, each
   in a transaction.
 - **npm install scripts.** npm 12 blocks install scripts by default; `package.json`'s
-  `allowScripts` field approves the ones Electron needs to download its binary.
+  `allowScripts` field approves the ones Electron needs to download its binary. better-sqlite3's
+  install script is deliberately left blocked: it would run `node-gyp`, while its shipped prebuild
+  is all we need.
 
 ## Renaming the app
 
