@@ -1,0 +1,25 @@
+appId: com.example.electron-desktop-app
+productName: Electron Desktop App
+directories:
+  output: release
+files:
+  - '!**/.vscode/*'
+  - '!src/*'
+  - '!docs/*'
+  - '!.scratch/*'
+  - '!.agents/*'
+  - '!.opencode/*'
+  - '!AGENTS.md'
+  - '!README.md'
+  - '!electron.vite.config.*'
+  - '!eslint.config.*'
+  - '!vitest.config.*'
+  - '!tsconfig*.json'
+  - '!components.json'
+  - '!.prettier*'
+win:
+  target:
+    - nsis
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
