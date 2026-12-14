@@ -38,11 +38,13 @@ export function NotesPage() {
         <CardContent>
           <form className="flex flex-col gap-3" onSubmit={handleSubmit}>
             <Input
+              aria-label="Note title"
               placeholder="Title"
               value={title}
               onChange={(event) => setTitle(event.target.value)}
             />
             <Input
+              aria-label="Note body"
               placeholder="Body (optional)"
               value={body}
               onChange={(event) => setBody(event.target.value)}
@@ -50,6 +52,9 @@ export function NotesPage() {
             <Button type="submit" disabled={createNote.isPending}>
               Add note
             </Button>
+            {createNote.isError && (
+              <p className="text-sm text-destructive">Could not save the note.</p>
+            )}
           </form>
         </CardContent>
       </Card>

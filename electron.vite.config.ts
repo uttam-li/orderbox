@@ -22,7 +22,7 @@ const devCsp: Plugin = {
       "font-src 'self' data:"
     ].join('; ')
     return html.replace(
-      /<meta http-equiv="Content-Security-Policy"[^>]*>/,
+      /<meta\s+http-equiv="Content-Security-Policy"[^>]*>/,
       `<meta http-equiv="Content-Security-Policy" content="${devPolicy}" />`
     )
   }

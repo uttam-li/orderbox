@@ -26,3 +26,11 @@ function toMigration(path: string, sql: string): Migration {
 export const migrations: Migration[] = Object.entries(files)
   .map(([path, sql]) => toMigration(path, sql))
   .sort((a, b) => a.version - b.version)
+
+const versions = new Set<number>()
+for (const migration of migrations) {
+  if (versions.has(migration.version)) {
+    throw new Error(`Duplicate migration version ${migration.version} (${migration.name})`)
+  }
+  versions.add(migration.version)
+}

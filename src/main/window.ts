@@ -1,4 +1,5 @@
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { BrowserWindow, shell } from 'electron'
 
 export function createMainWindow(): BrowserWindow {
@@ -19,12 +20,23 @@ export function createMainWindow(): BrowserWindow {
     window.show()
   })
 
+  const rendererUrl = process.env['ELECTRON_RENDERER_URL']
+  const appUrl = rendererUrl ?? pathToFileURL(join(__dirname, '../renderer/index.html')).toString()
+
+  // Keep the window on our own document; anything else goes to the OS browser.
+  window.webContents.on('will-navigate', (event, url) => {
+    if (url.startsWith(appUrl)) {
+      return
+    }
+    event.preventDefault()
+    void shell.openExternal(url)
+  })
+
   window.webContents.setWindowOpenHandler(({ url }) => {
     void shell.openExternal(url)
     return { action: 'deny' }
   })
 
-  const rendererUrl = process.env['ELECTRON_RENDERER_URL']
   if (rendererUrl) {
     void window.loadURL(rendererUrl)
     window.webContents.openDevTools({ mode: 'detach' })

@@ -1,7 +1,19 @@
-import { ipcMain } from 'electron'
+import { ipcMain, type IpcMainInvokeEvent } from 'electron'
 import { IPC } from '@shared/ipc'
 import type { CreateNoteInput } from '@shared/notes'
 import type { NotesRepository } from '../modules/notes/notes.repository'
+
+/**
+ * Only our own renderer document may call these channels.
+ */
+function assertTrustedSender(event: IpcMainInvokeEvent): void {
+  const url = event.senderFrame?.url ?? ''
+  const devUrl = process.env['ELECTRON_RENDERER_URL']
+  const trusted = devUrl ? url.startsWith(devUrl) : url.startsWith('file://')
+  if (!trusted) {
+    throw new Error('Rejected IPC from an untrusted sender')
+  }
+}
 
 /**
  * IPC payloads arrive from the renderer, so they are untrusted `unknown` values.
@@ -23,8 +35,12 @@ function parseCreateNoteInput(value: unknown): CreateNoteInput {
 }
 
 export function registerNotesIpc(notes: NotesRepository): void {
-  ipcMain.handle(IPC.notes.list, () => notes.list())
-  ipcMain.handle(IPC.notes.create, (_event, input: unknown) =>
-    notes.create(parseCreateNoteInput(input))
-  )
+  ipcMain.handle(IPC.notes.list, (event) => {
+    assertTrustedSender(event)
+    return notes.list()
+  })
+  ipcMain.handle(IPC.notes.create, (event, input: unknown) => {
+    assertTrustedSender(event)
+    return notes.create(parseCreateNoteInput(input))
+  })
 }
