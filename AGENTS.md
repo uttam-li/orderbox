@@ -1,3 +1,7 @@
+## Permissions
+
+- Never run GitHub commands (`gh ...`, `git push` / `pull` / `fetch` against a remote, or GitHub API calls) without the user's explicit permission.
+
 ## Agent skills
 
 ### Issue tracker
