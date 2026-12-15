@@ -17,7 +17,8 @@
     "test:watch": "vitest",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
-    "package": "npm run build && electron-builder --win"
+    "package": "npm run build && electron-builder --win",
+    "prepare": "husky"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.3",
@@ -50,6 +51,8 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^17.15.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.0",
     "prettier": "^3.10.3",
     "storybook": "^11.0.5",
     "tailwindcss": "^4.3.5",

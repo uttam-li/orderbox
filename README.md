@@ -86,6 +86,13 @@ The Storybook MCP server (`@storybook/addon-mcp`) is available at
 `http://localhost:6006/mcp` while the dev server runs, and is registered for
 OpenCode in `opencode.json`.
 
+## Git hooks
+
+Husky installs on `npm install` through the `prepare` script. Every commit runs
+`lint-staged` (ESLint + Prettier on staged files), `npm run typecheck` and `npm test`.
+
+Bypass only when necessary: `git commit --no-verify` (or `HUSKY=0`).
+
 ## Renaming the app
 
 Update `name` in `package.json`, `productName`/`appId` in `electron-builder.yml`, the window title in
