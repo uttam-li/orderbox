@@ -1,6 +1,7 @@
 node_modules/
 out/
 release/
+storybook-static/
 *.db
 *.db-journal
 *.db-wal

@@ -20,16 +20,18 @@ npm run dev
 
 ## Scripts
 
-| Script              | What it does                                               |
-| ------------------- | ---------------------------------------------------------- |
-| `npm run dev`       | Run the app in development                                 |
-| `npm run build`     | Typecheck and bundle Main, Preload and Renderer            |
-| `npm run preview`   | Run the bundled app                                        |
-| `npm run typecheck` | Typecheck the Node and web targets separately              |
-| `npm run lint`      | ESLint                                                     |
-| `npm run format`    | Prettier (use `format:check` in CI)                        |
-| `npm test`          | Vitest once (`test:watch` for watch mode)                  |
-| `npm run package`   | Build and produce the Windows NSIS installer in `release/` |
+| Script                    | What it does                                                  |
+| ------------------------- | ------------------------------------------------------------- |
+| `npm run dev`             | Run the app in development                                    |
+| `npm run build`           | Typecheck and bundle Main, Preload and Renderer               |
+| `npm run preview`         | Run the bundled app                                           |
+| `npm run typecheck`       | Typecheck the Node and web targets separately                 |
+| `npm run lint`            | ESLint                                                        |
+| `npm run format`          | Prettier (use `format:check` in CI)                           |
+| `npm test`                | Vitest once (`test:watch` for watch mode)                     |
+| `npm run storybook`       | Storybook dev server on http://localhost:6006 (MCP at `/mcp`) |
+| `npm run build-storybook` | Static Storybook build in `storybook-static/`                 |
+| `npm run package`         | Build and produce the Windows NSIS installer in `release/`    |
 
 ## Structure
 
@@ -69,6 +71,20 @@ preload method -> React page. Copy its folder shape for a real feature.
   `allowScripts` field approves the ones Electron needs to download its binary. better-sqlite3's
   install script is deliberately left blocked: it would run `node-gyp`, while its shipped prebuild
   is all we need.
+
+## Storybook
+
+Stories are colocated with the components they document (`*.stories.tsx` under
+`src/renderer/src/`), and the config lives in `.storybook/`.
+
+```bash
+npm run storybook        # dev server at http://localhost:6006
+npm run build-storybook  # static build in storybook-static/
+```
+
+The Storybook MCP server (`@storybook/addon-mcp`) is available at
+`http://localhost:6006/mcp` while the dev server runs, and is registered for
+OpenCode in `opencode.json`.
 
 ## Renaming the app
 
