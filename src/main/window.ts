@@ -14,6 +14,7 @@ export function createMainWindow(): BrowserWindow {
     height: 800,
     show: false,
     title: 'Electron Desktop App',
+    backgroundColor: '#eeefe9',
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,

@@ -28,8 +28,10 @@ export function NotesPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-2xl flex-col gap-6 p-8">
-      <h1 className="text-2xl font-semibold tracking-tight">Notes</h1>
+    <main className="mx-auto flex min-h-screen w-full max-w-[720px] flex-col gap-6 px-8 py-10">
+      <h1 className="border-b border-border pb-3 text-2xl font-extrabold tracking-[-0.6px]">
+        Notes
+      </h1>
 
       <Card>
         <CardHeader>
@@ -49,27 +51,35 @@ export function NotesPage() {
               value={body}
               onChange={(event) => setBody(event.target.value)}
             />
-            <Button type="submit" disabled={createNote.isPending}>
+            <Button type="submit" className="self-start" disabled={createNote.isPending}>
               Add note
             </Button>
             {createNote.isError && (
-              <p className="text-sm text-destructive">Could not save the note.</p>
+              <p className="rounded-md bg-warning-soft px-4 py-3 text-sm text-foreground">
+                Could not save the note.
+              </p>
             )}
           </form>
         </CardContent>
       </Card>
 
-      <section className="flex flex-col gap-3">
+      <section aria-label="Saved notes" className="flex flex-col gap-3">
         {notes.isPending && <p className="text-sm text-muted-foreground">Loading…</p>}
-        {notes.isError && <p className="text-sm text-destructive">Could not load notes.</p>}
+        {notes.isError && (
+          <p className="rounded-md bg-warning-soft px-4 py-3 text-sm text-foreground">
+            Could not load notes.
+          </p>
+        )}
         {notes.data?.map((note) => (
-          <Card key={note.id}>
+          <Card key={note.id} className="note-enter">
             <CardHeader>
               <CardTitle>{note.title}</CardTitle>
             </CardHeader>
             {note.body && (
               <CardContent>
-                <p className="text-sm whitespace-pre-wrap text-muted-foreground">{note.body}</p>
+                <p className="text-[15px] leading-[1.7] whitespace-pre-wrap text-body">
+                  {note.body}
+                </p>
               </CardContent>
             )}
           </Card>
