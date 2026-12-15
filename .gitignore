@@ -8,3 +8,4 @@ storybook-static/
 *.db-shm
 .DS_Store
 *.log
+*.env
