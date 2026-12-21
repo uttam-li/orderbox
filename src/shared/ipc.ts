@@ -1,20 +1,9 @@
-import type { CreateNoteInput, Note } from './notes'
-
 /**
- * Every IPC channel name lives here so Main, Preload and Renderer cannot drift.
+ * Every IPC channel name lives here so Main, Preload and Renderer cannot
+ * drift. Business features add their channels and API types here as they land.
  */
-export const IPC = {
-  notes: {
-    list: 'notes:list',
-    create: 'notes:create'
-  }
-} as const
+export const IPC = {} as const
 
-export interface NotesApi {
-  list: () => Promise<Note[]>
-  create: (input: CreateNoteInput) => Promise<Note>
-}
-
-export interface Api {
-  notes: NotesApi
-}
+// No feature APIs yet. The empty bridge keeps `window.api` typed and stable
+// for the first business feature that needs it.
+export type Api = Record<string, never>

@@ -1,22 +1,81 @@
-import { join } from 'node:path'
-import { app, BrowserWindow } from 'electron'
-import { openDatabase } from './db/database'
-import { runMigrations } from './db/migrate'
+import { mkdirSync } from 'node:fs'
+import { app, BrowserWindow, dialog } from 'electron'
+import { initializeDatabase, type InitializedDatabase } from './db/lifecycle'
 import { migrations } from './db/migrations'
+import { computeUserDataDir } from './db/paths'
 import { registerIpc } from './ipc'
-import { NotesRepository } from './modules/notes/notes.repository'
 import { createMainWindow } from './window'
 
-function bootstrap(): void {
-  const db = openDatabase(join(app.getPath('userData'), 'app.db'))
-  runMigrations(db, migrations)
+/**
+ * userData is resolved and locked before `ready`: the single-instance lock is
+ * scoped to it, and the dev/prod split must be in place before any database
+ * path is derived.
+ */
+function resolveUserDataDir(): string {
+  const userDataDir = computeUserDataDir({
+    appDataDir: app.getPath('appData'),
+    appName: app.getName(),
+    isPackaged: app.isPackaged,
+    envOverride: process.env['APP_USER_DATA_DIR']
+  })
+  mkdirSync(userDataDir, { recursive: true })
+  app.setPath('userData', userDataDir)
+  return userDataDir
+}
 
-  registerIpc({ notes: new NotesRepository(db) })
+const userDataDir = resolveUserDataDir()
+const hasSingleInstanceLock = app.requestSingleInstanceLock()
+if (!hasSingleInstanceLock) {
+  app.quit()
+}
+
+let database: InitializedDatabase | undefined
+
+async function bootstrap(): Promise<void> {
+  database = await initializeDatabase(userDataDir, migrations)
+
+  if (database.recoveredFromCorruption) {
+    console.warn(
+      `[db] Database was corrupt on startup and was quarantined under ${database.paths.backupDir}. ` +
+        (database.restoredBackupFile
+          ? `Restored from backup ${database.restoredBackupFile}.`
+          : 'No verified backup was available; started with a fresh database.')
+    )
+  }
+
+  registerIpc()
   createMainWindow()
 }
 
-void app.whenReady().then(() => {
-  bootstrap()
+app.on('second-instance', () => {
+  const [window] = BrowserWindow.getAllWindows()
+  if (window) {
+    if (window.isMinimized()) {
+      window.restore()
+    }
+    window.focus()
+  }
+})
+
+app.on('before-quit', () => {
+  database?.close()
+  database = undefined
+})
+
+void app.whenReady().then(async () => {
+  if (!hasSingleInstanceLock) {
+    return
+  }
+
+  try {
+    await bootstrap()
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : 'An unexpected database error occurred.'
+    dialog.showErrorBox('Database could not be opened', message)
+    app.quit()
+    return
+  }
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {

@@ -1,12 +1,8 @@
-import { contextBridge, ipcRenderer } from 'electron'
-import { IPC, type Api } from '@shared/ipc'
-import type { CreateNoteInput, Note } from '@shared/notes'
+import { contextBridge } from 'electron'
+import type { Api } from '@shared/ipc'
 
-const api: Api = {
-  notes: {
-    list: () => ipcRenderer.invoke(IPC.notes.list) as Promise<Note[]>,
-    create: (input: CreateNoteInput) => ipcRenderer.invoke(IPC.notes.create, input) as Promise<Note>
-  }
-}
+// No business features expose an API yet; preload stays an empty typed bridge
+// until the first feature is added (see src/shared/ipc.ts).
+const api: Api = {}
 
 contextBridge.exposeInMainWorld('api', api)

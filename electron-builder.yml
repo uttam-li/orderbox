@@ -18,6 +18,7 @@ files:
   - '!tsconfig*.json'
   - '!components.json'
   - '!.prettier*'
+  - '!db-schema.sql'
 win:
   target:
     - nsis
@@ -26,3 +27,5 @@ asarUnpack:
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
+  # Keep the user's database in %APPDATA% across uninstall/reinstall.
+  deleteAppDataOnUninstall: false

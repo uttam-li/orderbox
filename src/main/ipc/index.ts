@@ -1,10 +1,6 @@
-import type { NotesRepository } from '../modules/notes/notes.repository'
-import { registerNotesIpc } from './notes'
-
-export interface IpcDependencies {
-  notes: NotesRepository
-}
-
-export function registerIpc(dependencies: IpcDependencies): void {
-  registerNotesIpc(dependencies.notes)
-}
+/**
+ * Registers every feature's IPC handlers. No business feature is wired yet;
+ * each new feature adds its repository here, validated and sender-checked in
+ * its own handler module (see README, "Adding a feature").
+ */
+export function registerIpc(): void {}
