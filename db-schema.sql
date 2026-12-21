@@ -1,6 +1,3 @@
--- SQLite schema dump. Extracted 2026-12-21. Schema only, no row data.
--- Two reconciliation tables are excluded from this dump.
-
 CREATE TABLE companies (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
