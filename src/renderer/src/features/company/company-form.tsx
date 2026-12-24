@@ -3,6 +3,7 @@ import { Button } from '@renderer/components/ui/button'
 import { Card, CardContent } from '@renderer/components/ui/card'
 import { DatePicker } from '@renderer/components/ui/date-picker'
 import { Field } from '@renderer/components/ui/field'
+import { FormSection } from '@renderer/components/ui/form-section'
 import { Input } from '@renderer/components/ui/input'
 import { RadioCardGroup } from '@renderer/components/ui/radio-group'
 import { isBlank, isMoneyAmount } from '@renderer/lib/validation'
@@ -77,30 +78,28 @@ function CompanyForm({
     >
       <Card className="py-5">
         <CardContent className="flex flex-col gap-5">
-          <Field label="Company name" htmlFor="company-name" error={errors.name?.message}>
-            <Input
-              id="company-name"
-              placeholder="Northwind Packaging"
-              autoComplete="organization"
-              aria-invalid={errors.name ? true : undefined}
-              aria-describedby={errors.name ? 'company-name-error' : undefined}
-              {...register('name', {
-                required: 'Company name is required',
-                maxLength: { value: 120, message: 'Keep the name under 120 characters' },
-                validate: (value) => value.trim().length > 0 || 'Company name is required'
-              })}
-            />
-          </Field>
+          <FormSection title="Company Details">
+            <Field label="Company name" htmlFor="company-name" error={errors.name?.message}>
+              <Input
+                id="company-name"
+                placeholder="Northwind Packaging"
+                autoComplete="organization"
+                aria-invalid={errors.name ? true : undefined}
+                aria-describedby={errors.name ? 'company-name-error' : undefined}
+                {...register('name', {
+                  required: 'Company name is required',
+                  maxLength: { value: 120, message: 'Keep the name under 120 characters' },
+                  validate: (value) => value.trim().length > 0 || 'Company name is required'
+                })}
+              />
+            </Field>
+          </FormSection>
 
-          <div className="flex flex-col gap-4 border-t border-hairline-soft pt-5">
-            <div className="flex flex-col gap-0.5">
-              <h3 className="text-[13px] font-semibold text-foreground">Opening balance</h3>
-              <p className="text-[12px] text-muted-foreground">
-                Optional. Leave it blank when the company starts at zero.
-              </p>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
+          <FormSection
+            title="Opening Balance"
+            description="Optional. Leave it blank when the company starts at zero."
+          >
+            <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
               <Field
                 label="Amount"
                 htmlFor="opening-balance"
@@ -156,7 +155,7 @@ function CompanyForm({
               inputProps={register('direction')}
               layout="cards"
             />
-          </div>
+          </FormSection>
 
           <div className="flex items-center justify-end gap-2 border-t border-hairline-soft pt-4">
             <Button type="submit" disabled={isSubmitting}>

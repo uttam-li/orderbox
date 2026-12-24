@@ -1,8 +1,9 @@
-import type { InputHTMLAttributes, ReactNode } from 'react'
+import type { InputHTMLAttributes } from 'react'
 import { useForm, useWatch, type UseFormRegisterReturn } from 'react-hook-form'
 import { Button } from '@renderer/components/ui/button'
 import { Card, CardContent } from '@renderer/components/ui/card'
 import { Field } from '@renderer/components/ui/field'
+import { FormSection } from '@renderer/components/ui/form-section'
 import { Input } from '@renderer/components/ui/input'
 import { RadioCardGroup } from '@renderer/components/ui/radio-group'
 import { Select } from '@renderer/components/ui/select'
@@ -91,27 +92,6 @@ const CALCULATION_MODE_OPTIONS = [
   { value: 'auto', label: 'Auto' },
   { value: 'manual', label: 'Manual' }
 ]
-
-type FormSectionProps = {
-  title?: string
-  description?: string
-  first?: boolean
-  children: ReactNode
-}
-
-function FormSection({ title, description, first = false, children }: FormSectionProps) {
-  return (
-    <section className={cn('flex flex-col gap-4', !first && 'border-t border-hairline-soft pt-5')}>
-      {title && (
-        <div className="flex flex-col gap-0.5">
-          <h3 className="text-[13px] font-semibold text-foreground">{title}</h3>
-          {description && <p className="text-[12px] text-muted-foreground">{description}</p>}
-        </div>
-      )}
-      {children}
-    </section>
-  )
-}
 
 type TextFieldProps = {
   id: string
@@ -253,12 +233,8 @@ function BoxModelForm({
     >
       <Card className="py-5">
         <CardContent className="flex flex-col gap-5">
-          <FormSection
-            first
-            title="Basic Information"
-            description="Company and model configuration"
-          >
-            <div className="grid gap-4 sm:grid-cols-2">
+          <FormSection title="Basic Information" description="Company and model configuration">
+            <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
               <Field
                 label="Company"
                 htmlFor="box-model-company"
@@ -297,7 +273,7 @@ function BoxModelForm({
               />
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-x-4 gap-y-5 sm:grid-cols-3">
               <Field label="Flute Type" htmlFor="flute-type" required>
                 <Select id="flute-type" aria-required="true" {...register('fluteType')}>
                   {FLUTE_TYPE_OPTIONS.map((option) => (
@@ -340,7 +316,7 @@ function BoxModelForm({
           </FormSection>
 
           <FormSection title="Box Dimensions (MM)">
-            <div className="grid gap-4 sm:grid-cols-4">
+            <div className="grid gap-x-4 gap-y-5 sm:grid-cols-4">
               <TextField
                 id="length-mm"
                 label="Length (mm)"
@@ -381,7 +357,7 @@ function BoxModelForm({
           </FormSection>
 
           <FormSection title="Paper Details">
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-x-4 gap-y-5 sm:grid-cols-3">
               <TextField
                 id="top-paper"
                 label="Top Paper"
@@ -411,7 +387,7 @@ function BoxModelForm({
               />
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
               <TextField
                 id="paper-rate"
                 label="Paper Rate (Price)"
@@ -451,7 +427,7 @@ function BoxModelForm({
               required
             />
             {calculationMode === 'manual' && (
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
                 <TextField
                   id="manual-decal"
                   label="Decal"
@@ -483,7 +459,7 @@ function BoxModelForm({
               </div>
             )}
 
-            <div className="grid gap-4 sm:grid-cols-4">
+            <div className="grid gap-x-4 gap-y-5 sm:grid-cols-4">
               <TextField
                 id="conversion-rate"
                 label="Conversion Rate"

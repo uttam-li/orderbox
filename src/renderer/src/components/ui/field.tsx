@@ -17,7 +17,7 @@ function Field({ label, htmlFor, hint, error, required = false, children }: Fiel
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <div className="flex items-baseline gap-1">
-        <label htmlFor={htmlFor} className="text-[13px] font-medium text-foreground">
+        <label htmlFor={htmlFor} className="text-[13px] font-medium text-body">
           {label}
         </label>
         {required && (

@@ -1,9 +1,9 @@
-import type { ReactNode } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { Button } from '@renderer/components/ui/button'
 import { Card, CardContent } from '@renderer/components/ui/card'
 import { DatePicker } from '@renderer/components/ui/date-picker'
 import { Field } from '@renderer/components/ui/field'
+import { FormSection } from '@renderer/components/ui/form-section'
 import { Input } from '@renderer/components/ui/input'
 import { RadioCardGroup } from '@renderer/components/ui/radio-group'
 import { Select } from '@renderer/components/ui/select'
@@ -49,25 +49,6 @@ const MODE_OPTIONS = [
   { value: 'bank', label: 'Bank' },
   { value: 'cash', label: 'Cash' }
 ]
-
-type FormSectionProps = {
-  title: string
-  description: string
-  first?: boolean
-  children: ReactNode
-}
-
-function FormSection({ title, description, first = false, children }: FormSectionProps) {
-  return (
-    <section className={cn('flex flex-col gap-4', !first && 'border-t border-hairline-soft pt-5')}>
-      <div className="flex flex-col gap-0.5">
-        <h3 className="text-[13px] font-semibold text-foreground">{title}</h3>
-        <p className="text-[12px] text-muted-foreground">{description}</p>
-      </div>
-      {children}
-    </section>
-  )
-}
 
 function validateAmount(value: string): true | string {
   if (isBlank(value)) {
@@ -124,12 +105,8 @@ function CreditForm({
     >
       <Card className="py-5">
         <CardContent className="flex flex-col gap-5">
-          <FormSection
-            first
-            title="Credit Details"
-            description="Company, date, amount and payment mode"
-          >
-            <div className="grid gap-4 sm:grid-cols-2">
+          <FormSection title="Credit Details" description="Company, date, amount and payment mode">
+            <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
               <Field
                 label="Company"
                 htmlFor="credit-company"
@@ -191,7 +168,7 @@ function CreditForm({
               </Field>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
               <Field label="Amount" htmlFor="credit-amount" error={errors.amount?.message} required>
                 <div className="relative">
                   <span

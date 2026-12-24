@@ -35,7 +35,7 @@ function RadioCardGroup({
 }: RadioCardGroupProps) {
   return (
     <fieldset className="flex min-w-0 flex-col gap-1.5">
-      <legend className="text-[13px] font-medium text-foreground">
+      <legend className="text-[13px] font-medium text-body">
         {legend}
         {required && (
           <span aria-hidden="true" className="ml-1 text-destructive">
@@ -59,7 +59,7 @@ function RadioCardGroup({
               className={cn(
                 'relative flex cursor-pointer transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-foreground/25',
                 layout === 'segments'
-                  ? 'h-9 items-center justify-center rounded-md border text-[13px] font-medium'
+                  ? 'h-10 items-center justify-center rounded-md border text-[13px] font-medium'
                   : 'flex-col gap-0.5 rounded-md border px-3 py-2',
                 isSelected
                   ? 'border-foreground/30 bg-secondary text-foreground'

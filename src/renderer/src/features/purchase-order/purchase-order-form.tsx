@@ -1,9 +1,9 @@
-import type { ReactNode } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { Button } from '@renderer/components/ui/button'
 import { Card, CardContent } from '@renderer/components/ui/card'
 import { DatePicker } from '@renderer/components/ui/date-picker'
 import { Field } from '@renderer/components/ui/field'
+import { FormSection } from '@renderer/components/ui/form-section'
 import { Input } from '@renderer/components/ui/input'
 import { Select } from '@renderer/components/ui/select'
 import { parseIsoDate } from '@renderer/lib/date'
@@ -44,25 +44,6 @@ const EMPTY_VALUES: PurchaseOrderFormValues = {
   companyId: '',
   modelId: '',
   boxOrder: ''
-}
-
-type FormSectionProps = {
-  title: string
-  description: string
-  first?: boolean
-  children: ReactNode
-}
-
-function FormSection({ title, description, first = false, children }: FormSectionProps) {
-  return (
-    <section className={cn('flex flex-col gap-4', !first && 'border-t border-hairline-soft pt-5')}>
-      <div className="flex flex-col gap-0.5">
-        <h3 className="text-[13px] font-semibold text-foreground">{title}</h3>
-        <p className="text-[12px] text-muted-foreground">{description}</p>
-      </div>
-      {children}
-    </section>
-  )
 }
 
 function validatePoNumber(value: string): true | string {
@@ -128,11 +109,10 @@ function PurchaseOrderForm({
       <Card className="py-5">
         <CardContent className="flex flex-col gap-5">
           <FormSection
-            first
             title="Purchase Order Details"
             description="Number and date shown on the purchase order"
           >
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
               <Field
                 label="Purchase Order Number"
                 htmlFor="purchase-order-number"
@@ -182,7 +162,7 @@ function PurchaseOrderForm({
           </FormSection>
 
           <FormSection title="Order Details" description="Company, box model and quantity">
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-x-4 gap-y-5 sm:grid-cols-3">
               <Field
                 label="Company"
                 htmlFor="purchase-order-company"
