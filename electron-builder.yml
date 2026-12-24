@@ -18,6 +18,20 @@ files:
   - '!tsconfig*.json'
   - '!components.json'
   - '!.prettier*'
+  - '!db-schema.sql'
+  # Development-only files must never reach the installer. Asar archives are
+  # trivially extractable, so anything packed here is effectively public.
+  - '!.env*'
+  - '!.impeccable'
+  - '!.storybook'
+  - '!.codex'
+  - '!.husky'
+  - '!.lintstagedrc'
+  - '!opencode.json'
+  - '!skills-lock.json'
+  - '!GLOSSARY.md'
+  - '!PRODUCT.md'
+  - '!debug-storybook.log'
 win:
   target:
     - nsis
@@ -26,3 +40,5 @@ asarUnpack:
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
+  # Keep the user's database in %APPDATA% across uninstall/reinstall.
+  deleteAppDataOnUninstall: false
