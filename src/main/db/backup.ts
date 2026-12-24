@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { openDatabase, type AppDatabase } from './database'
+import Database from 'better-sqlite3'
+import type { AppDatabase } from './database'
 import type { DatabasePaths } from './paths'
 
 export const PRE_MIGRATION_BACKUP_LIMIT = 5
@@ -12,18 +13,40 @@ export function backupTimestamp(date: Date = new Date()): string {
   return date.toISOString().replace(/[:.]/g, '-')
 }
 
+interface DatabaseFileInfo {
+  version: number
+}
+
 /**
- * True only if the file opens as a database and passes `quick_check`.
- * A zero-byte file is a valid empty database to SQLite and returns true.
+ * Opens an existing database read-write without applying startup PRAGMAs, so
+ * verification never creates a missing file or switches the candidate's
+ * journal mode. Zero-byte and non-file paths are rejected before SQLite can
+ * treat them as an empty database.
  */
-export function verifyDatabaseFile(filePath: string): boolean {
+function inspectDatabaseFile(filePath: string): DatabaseFileInfo | undefined {
+  try {
+    const stats = statSync(filePath)
+    if (!stats.isFile() || stats.size === 0) {
+      return undefined
+    }
+  } catch {
+    return undefined
+  }
+
   let db: AppDatabase | undefined
   try {
-    db = openDatabase(filePath)
+    db = new Database(filePath, { fileMustExist: true })
     const rows = db.pragma('quick_check') as Array<{ quick_check: string }>
-    return rows.length === 1 && rows[0]?.quick_check === 'ok'
+    if (rows.length !== 1 || rows[0]?.quick_check !== 'ok') {
+      return undefined
+    }
+    const version = db.pragma('user_version', { simple: true })
+    if (typeof version !== 'number' || !Number.isInteger(version) || version < 0) {
+      return undefined
+    }
+    return { version }
   } catch {
-    return false
+    return undefined
   } finally {
     try {
       db?.close()
@@ -31,6 +54,14 @@ export function verifyDatabaseFile(filePath: string): boolean {
       // Verification result already decided.
     }
   }
+}
+
+/**
+ * True only if the file exists, is a non-empty database and passes
+ * `quick_check`. Zero-byte files are never treated as valid databases.
+ */
+export function verifyDatabaseFile(filePath: string): boolean {
+  return inspectDatabaseFile(filePath) !== undefined
 }
 
 /**
@@ -105,7 +136,25 @@ export function prunePreMigrationBackups(
   return removed
 }
 
-/** Newest pre-migration backup that still passes verification, if any. */
-export function findLatestVerifiedBackup(paths: DatabasePaths): string | undefined {
-  return listPreMigrationBackups(paths).find((candidate) => verifyDatabaseFile(candidate))
+/**
+ * Newest pre-migration backup that passes verification and is usable by this
+ * build: it must already contain a migrated schema (version >= 1) and must not
+ * come from a newer app version than `supportedVersion`. Empty databases and
+ * newer-version backups are skipped so an older recoverable backup can win.
+ */
+export function findLatestVerifiedBackup(
+  paths: DatabasePaths,
+  supportedVersion: number
+): string | undefined {
+  for (const candidate of listPreMigrationBackups(paths)) {
+    const info = inspectDatabaseFile(candidate)
+    if (!info) {
+      continue
+    }
+    if (info.version < 1 || info.version > supportedVersion) {
+      continue
+    }
+    return candidate
+  }
+  return undefined
 }

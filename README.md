@@ -47,6 +47,8 @@ src/
     └── src/
         ├── features/  One folder per feature (page + hooks)
         ├── components/ui/  shadcn/ui primitives
+        ├── components/layout/  App chrome (header, sidebar, shell, brand)
+        ├── hooks/     Reusable renderer hooks
         └── lib/       Small shared helpers (query client, cn)
 ```
 

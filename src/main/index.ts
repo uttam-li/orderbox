@@ -4,6 +4,7 @@ import { initializeDatabase, type InitializedDatabase } from './db/lifecycle'
 import { migrations } from './db/migrations'
 import { computeUserDataDir } from './db/paths'
 import { registerIpc } from './ipc'
+import { buildRecoveryNotice } from './recovery-notice'
 import { createMainWindow } from './window'
 
 /**
@@ -31,6 +32,23 @@ if (!hasSingleInstanceLock) {
 
 let database: InitializedDatabase | undefined
 
+async function showRecoveryNotice(database: InitializedDatabase): Promise<void> {
+  const notice = buildRecoveryNotice(database)
+  try {
+    await dialog.showMessageBox({
+      type: 'warning',
+      title: notice.title,
+      message: notice.message,
+      detail: notice.detail,
+      buttons: ['Continue'],
+      defaultId: 0,
+      noLink: true
+    })
+  } catch {
+    dialog.showErrorBox(notice.title, `${notice.message}\n\n${notice.detail}`)
+  }
+}
+
 async function bootstrap(): Promise<void> {
   database = await initializeDatabase(userDataDir, migrations)
 
@@ -44,6 +62,9 @@ async function bootstrap(): Promise<void> {
   }
 
   registerIpc()
+  if (database.recoveredFromCorruption) {
+    await showRecoveryNotice(database)
+  }
   createMainWindow()
 }
 

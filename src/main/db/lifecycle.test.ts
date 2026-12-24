@@ -1,4 +1,12 @@
-import { existsSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  utimesSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -104,6 +112,7 @@ describe('initializeDatabase', () => {
     expect(initialized.restoredBackupFile).toBeUndefined()
     expect(currentVersion(initialized.db)).toBe(1)
     expect(initialized.db.prepare('SELECT COUNT(*) AS n FROM settings').get()).toEqual({ n: 0 })
+    expect(listPreMigrationBackups(initialized.paths)).toEqual([])
 
     const quarantineDirs = readdirSync(paths.backupDir).filter((name) =>
       name.startsWith('corrupt-')
@@ -135,6 +144,46 @@ describe('initializeDatabase', () => {
       label: 'restore me'
     })
     expect(currentVersion(initialized.db)).toBe(2)
+  })
+
+  it('skips empty and zero-byte newer backups and restores an older valid backup', async () => {
+    initialized = await initializeDatabase(userDataDir, [customV1])
+    initialized.db.prepare('INSERT INTO custom (label) VALUES (?)').run('precious')
+    const paths = initialized.paths
+    initialized.close()
+    initialized = undefined
+
+    initialized = await initializeDatabase(userDataDir, [customV1, customV2])
+    initialized.close()
+    initialized = undefined
+
+    const validBackup = listPreMigrationBackups(paths)[0] as string
+    const emptyValid = join(paths.preMigrationBackupDir, 'app-v1-empty-valid.db')
+    const emptyZero = join(paths.preMigrationBackupDir, 'app-v1-empty-zero.db')
+
+    const emptyDb = openDatabase(emptyValid)
+    emptyDb.close()
+    writeFileSync(emptyZero, '')
+    expect(statSync(emptyValid).size).toBeGreaterThan(0)
+    expect(verifyDatabaseFile(emptyValid)).toBe(true)
+    expect(verifyDatabaseFile(emptyZero)).toBe(false)
+
+    const oldest = new Date(Date.now() - 60_000)
+    const middle = new Date(Date.now() - 30_000)
+    const newest = new Date()
+    utimesSync(validBackup, oldest, oldest)
+    utimesSync(emptyValid, middle, middle)
+    utimesSync(emptyZero, newest, newest)
+
+    writeFileSync(paths.databaseFile, 'garbage not a database')
+
+    initialized = await initializeDatabase(userDataDir, [customV1, customV2])
+
+    expect(initialized.recoveredFromCorruption).toBe(true)
+    expect(initialized.restoredBackupFile).toBe(validBackup)
+    expect(initialized.db.prepare('SELECT label FROM custom').get()).toEqual({
+      label: 'precious'
+    })
   })
 
   it('rejects a database from a newer app version without touching it', async () => {

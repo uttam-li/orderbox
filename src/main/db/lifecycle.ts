@@ -39,22 +39,26 @@ export async function initializeDatabase(
   migrations: readonly Migration[]
 ): Promise<InitializedDatabase> {
   const paths = resolveDatabasePaths(userDataDir)
+  const supportedVersion = latestVersion(migrations)
   mkdirSync(paths.dataDir, { recursive: true })
   mkdirSync(paths.preMigrationBackupDir, { recursive: true })
 
   const fileExistedBefore = hasNonEmptyFile(paths.databaseFile)
+  let shouldBackupBeforeMigration = fileExistedBefore
   let recoveredFromCorruption = false
   let restoredBackupFile: string | undefined
 
   if (fileExistedBefore && !verifyDatabaseFile(paths.databaseFile)) {
     quarantineDatabaseFiles(paths)
     recoveredFromCorruption = true
+    shouldBackupBeforeMigration = false
 
-    const backup = findLatestVerifiedBackup(paths)
+    const backup = findLatestVerifiedBackup(paths, supportedVersion)
     if (backup) {
       copyFileSync(backup, paths.databaseFile)
       if (verifyDatabaseFile(paths.databaseFile)) {
         restoredBackupFile = backup
+        shouldBackupBeforeMigration = true
       } else {
         rmSync(paths.databaseFile, { force: true })
       }
@@ -89,14 +93,13 @@ export async function initializeDatabase(
 
   try {
     const databaseVersion = currentVersion(db)
-    const supportedVersion = latestVersion(migrations)
 
     if (databaseVersion > supportedVersion) {
       throw new DatabaseVersionTooNewError(databaseVersion, supportedVersion)
     }
 
     let preMigrationBackupFile: string | undefined
-    if (databaseVersion < supportedVersion && (fileExistedBefore || restoredBackupFile)) {
+    if (databaseVersion < supportedVersion && shouldBackupBeforeMigration) {
       try {
         preMigrationBackupFile = await createPreMigrationBackup(db, paths, databaseVersion)
       } catch (error) {

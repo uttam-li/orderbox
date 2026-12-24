@@ -13,7 +13,7 @@ export function createMainWindow(): BrowserWindow {
     width: 1200,
     height: 800,
     show: false,
-    title: 'Electron Desktop App',
+    title: 'Orderbox',
     backgroundColor: '#eeefe9',
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),

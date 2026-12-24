@@ -88,4 +88,14 @@ describe('pre-migration backups', () => {
 
     expect(verifyDatabaseFile(garbage)).toBe(false)
   })
+
+  it('rejects zero-byte and missing files without creating them', () => {
+    const empty = join(userDataDir, 'empty.db')
+    const missing = join(userDataDir, 'missing.db')
+    writeFileSync(empty, '')
+
+    expect(verifyDatabaseFile(empty)).toBe(false)
+    expect(verifyDatabaseFile(missing)).toBe(false)
+    expect(existsSync(missing)).toBe(false)
+  })
 })

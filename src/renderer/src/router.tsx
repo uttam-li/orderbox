@@ -1,23 +1,30 @@
 import { createHashRouter, Navigate } from 'react-router'
+import { ShellLayout } from './components/layout/shell-layout'
+import { BoxModelPage } from './features/box-model/box-model-page'
+import { SAMPLE_COMPANIES } from './features/box-model/sample-companies'
+import { ChallanPage } from './features/challan/challan-page'
+import { CompanyPage } from './features/company/company-page'
+import { CreditPage } from './features/credit/credit-page'
+import { DashboardPage } from './features/dashboard/dashboard-page'
+import { PurchaseOrderPage } from './features/purchase-order/purchase-order-page'
 
 /**
  * Hash routing, because packaged builds load from file:// where history-API
- * routing breaks on reload. No business feature routes exist yet; the first
- * feature adds its page here.
+ * routing breaks on reload. Feature routes are children of the shell layout.
  */
 export const router = createHashRouter([
   {
     path: '/',
-    element: (
-      <main className="mx-auto flex min-h-screen w-full max-w-[720px] flex-col gap-6 px-8 py-10">
-        <h1 className="border-b border-border pb-3 text-2xl font-extrabold tracking-[-0.6px]">
-          Electron Desktop App
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Database configuration is ready. Business features will appear here.
-        </p>
-      </main>
-    )
+    element: <ShellLayout />,
+    children: [
+      { index: true, element: <Navigate to="/dashboard" replace /> },
+      { path: 'dashboard', element: <DashboardPage /> },
+      { path: 'company', element: <CompanyPage /> },
+      { path: 'box-model', element: <BoxModelPage companies={SAMPLE_COMPANIES} /> },
+      { path: 'purchase-order', element: <PurchaseOrderPage /> },
+      { path: 'challan', element: <ChallanPage /> },
+      { path: 'credit', element: <CreditPage /> }
+    ]
   },
-  { path: '*', element: <Navigate to="/" replace /> }
+  { path: '*', element: <Navigate to="/dashboard" replace /> }
 ])
