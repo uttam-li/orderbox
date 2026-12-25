@@ -40,7 +40,13 @@ function CardsDemo() {
   )
 }
 
-function SegmentsDemo({ required = false }: { required?: boolean }) {
+function SegmentsDemo({
+  required = false,
+  size
+}: {
+  required?: boolean
+  size?: 'default' | 'compact'
+}) {
   const { register, control } = useForm<{ ply: string }>({
     defaultValues: { ply: '5' }
   })
@@ -53,6 +59,7 @@ function SegmentsDemo({ required = false }: { required?: boolean }) {
         selectedValue={ply}
         inputProps={register('ply')}
         layout="segments"
+        {...(size ? { size } : {})}
         required={required}
       />
     </form>
@@ -72,6 +79,14 @@ export const Segments: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByText('3 ply'))
     await expect(canvas.getByRole('radio', { name: '3 ply' })).toBeChecked()
+  }
+}
+
+export const CompactSegments: Story = {
+  render: () => <SegmentsDemo size="compact" />,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByText('7 ply'))
+    await expect(canvas.getByRole('radio', { name: '7 ply' })).toBeChecked()
   }
 }
 

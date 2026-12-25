@@ -49,9 +49,9 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 /**
- * The full window as a user would see it: brand header on top, sidebar below
- * it, page content on the right. The demo is alive so the nav and the collapse
- * toggle can be judged in context.
+ * The full window as a user would see it: the sidebar carries the brand and
+ * navigation on desktop, with page content on the right. The demo is alive so
+ * the nav and the collapse toggle can be judged in context.
  */
 function FullPageDemo() {
   const [activeKey, setActiveKey] = useState('dashboard')
@@ -76,9 +76,15 @@ function FullPageDemo() {
 export const FullPage: Story = {
   render: () => <FullPageDemo />,
   play: async ({ canvas, userEvent }) => {
+    await expect(canvas.getByText('Orderbox')).toBeVisible()
+
     await userEvent.click(canvas.getByRole('button', { name: 'Company' }))
     await expect(canvas.getByRole('heading', { name: 'Company' })).toBeVisible()
     await userEvent.click(canvas.getByRole('button', { name: 'Collapse sidebar' }))
     await expect(canvas.getByRole('button', { name: 'Expand sidebar' })).toBeVisible()
+
+    // Leave the story with the brand visible.
+    await userEvent.click(canvas.getByRole('button', { name: 'Expand sidebar' }))
+    await expect(canvas.getByText('Orderbox')).toBeVisible()
   }
 }

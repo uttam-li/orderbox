@@ -127,7 +127,7 @@ function TextField({
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
           aria-required={required || undefined}
-          className={cn(unit && (unit.length > 2 ? 'pr-12' : 'pr-10'))}
+          className={cn('h-8', unit && (unit.length > 2 ? 'pr-12' : 'pr-10'))}
           {...reg}
         />
         {unit && (
@@ -243,6 +243,7 @@ function BoxModelForm({
               >
                 <Select
                   id="box-model-company"
+                  className="h-8"
                   aria-invalid={errors.companyId ? true : undefined}
                   aria-describedby={errors.companyId ? 'box-model-company-error' : undefined}
                   aria-required="true"
@@ -275,7 +276,12 @@ function BoxModelForm({
 
             <div className="grid gap-x-4 gap-y-5 sm:grid-cols-3">
               <Field label="Flute Type" htmlFor="flute-type" required>
-                <Select id="flute-type" aria-required="true" {...register('fluteType')}>
+                <Select
+                  id="flute-type"
+                  className="h-8"
+                  aria-required="true"
+                  {...register('fluteType')}
+                >
                   {FLUTE_TYPE_OPTIONS.map((option) => (
                     <option key={option.value} value={option.value}>
                       {option.label}
@@ -287,6 +293,7 @@ function BoxModelForm({
               <Field label="Ply" htmlFor="ply" error={errors.ply?.message} required>
                 <Select
                   id="ply"
+                  className="h-8"
                   aria-invalid={errors.ply ? true : undefined}
                   aria-describedby={errors.ply ? 'ply-error' : undefined}
                   aria-required="true"
@@ -424,6 +431,7 @@ function BoxModelForm({
               selectedValue={calculationMode}
               inputProps={register('calculationMode')}
               layout="segments"
+              size="compact"
               required
             />
             {calculationMode === 'manual' && (

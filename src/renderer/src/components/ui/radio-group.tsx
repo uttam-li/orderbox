@@ -13,6 +13,7 @@ export type RadioCardGroupProps = {
   selectedValue: string
   inputProps: UseFormRegisterReturn
   layout?: 'cards' | 'segments'
+  size?: 'default' | 'compact'
   required?: boolean
 }
 
@@ -31,6 +32,7 @@ function RadioCardGroup({
   selectedValue,
   inputProps,
   layout = 'cards',
+  size = 'default',
   required = false
 }: RadioCardGroupProps) {
   return (
@@ -59,7 +61,10 @@ function RadioCardGroup({
               className={cn(
                 'relative flex cursor-pointer transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-foreground/25',
                 layout === 'segments'
-                  ? 'h-10 items-center justify-center rounded-md border text-[13px] font-medium'
+                  ? cn(
+                      'items-center justify-center rounded-md border text-[13px] font-medium',
+                      size === 'compact' ? 'h-8' : 'h-10'
+                    )
                   : 'flex-col gap-0.5 rounded-md border px-3 py-2',
                 isSelected
                   ? 'border-foreground/30 bg-secondary text-foreground'

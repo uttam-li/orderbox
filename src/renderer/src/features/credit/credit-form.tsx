@@ -123,6 +123,7 @@ function CreditForm({
                     <Select
                       {...field}
                       id="credit-company"
+                      className="h-8"
                       aria-invalid={fieldState.error ? true : undefined}
                       aria-describedby={fieldState.error ? 'credit-company-error' : undefined}
                       aria-required="true"
@@ -158,6 +159,7 @@ function CreditForm({
                   render={({ field, fieldState }) => (
                     <DatePicker
                       id="credit-date"
+                      className="h-8"
                       value={field.value}
                       onChange={field.onChange}
                       invalid={Boolean(fieldState.error)}
@@ -181,7 +183,7 @@ function CreditForm({
                     id="credit-amount"
                     inputMode="decimal"
                     placeholder="0.00"
-                    className="pl-7"
+                    className="h-8 pl-7"
                     aria-invalid={errors.amount ? true : undefined}
                     aria-describedby={errors.amount ? 'credit-amount-error' : undefined}
                     aria-required="true"
@@ -193,6 +195,7 @@ function CreditForm({
               <Field label="Reference Number" htmlFor="credit-reference">
                 <Input
                   id="credit-reference"
+                  className="h-8"
                   placeholder="Transaction or receipt number"
                   {...register('referenceNumber')}
                 />
@@ -205,6 +208,7 @@ function CreditForm({
               selectedValue={mode}
               inputProps={register('mode')}
               layout="segments"
+              size="compact"
               required
             />
           </FormSection>

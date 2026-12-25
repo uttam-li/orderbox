@@ -16,12 +16,12 @@ export type AppShellProps = {
 const COMPACT_QUERY = '(max-width: 767px)'
 
 /**
- * Window chrome for the renderer: brand header on top, navigation on the left
- * and the routed page on the right. The sidebar's collapsed state is pure UI
- * state and lives here; navigation state stays with the caller (the router).
+ * Window chrome for the renderer: navigation on the left and the routed page
+ * on the right. On desktop the sidebar owns the brand row and its collapse
+ * control; navigation state stays with the caller (the router).
  *
  * On compact windows the sidebar leaves the flow and opens as a drawer from
- * the header, so the page keeps its full width.
+ * the top header, so the page keeps its full width.
  */
 function AppShell({ items, activeKey, onSelect, children }: AppShellProps) {
   const [collapsed, setCollapsed] = useState(false)
@@ -62,9 +62,9 @@ function AppShell({ items, activeKey, onSelect, children }: AppShellProps) {
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
-      <AppHeader
-        leading={
-          isCompact ? (
+      {isCompact && (
+        <AppHeader
+          leading={
             <Button
               type="button"
               variant="ghost"
@@ -76,9 +76,9 @@ function AppShell({ items, activeKey, onSelect, children }: AppShellProps) {
             >
               {showDrawer ? <X /> : <Menu />}
             </Button>
-          ) : undefined
-        }
-      />
+          }
+        />
+      )}
       <div className="relative flex min-h-0 flex-1">
         {isCompact ? (
           showDrawer && (
@@ -105,7 +105,6 @@ function AppShell({ items, activeKey, onSelect, children }: AppShellProps) {
             onSelect={onSelect}
             collapsed={collapsed}
             onCollapsedChange={setCollapsed}
-            showBrand={false}
           />
         )}
         <main className="min-w-0 flex-1 overflow-auto">{children}</main>
