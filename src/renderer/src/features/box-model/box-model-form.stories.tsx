@@ -20,7 +20,15 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const Empty: Story = {}
+export const Empty: Story = {
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Calculated Values')).toBeVisible()
+    await expect(
+      canvas.getByText('Complete the required fields to preview the calculation.')
+    ).toBeVisible()
+    await expect(canvas.queryByText('Cost per box')).toBeNull()
+  }
+}
 
 export const Prefilled: Story = {
   args: {
@@ -47,6 +55,12 @@ export const Prefilled: Story = {
       notes: 'Frágil handling on loading.',
       paperNotes: ''
     }
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Calculated Values')).toBeVisible()
+    await expect(canvas.getByText('12.00 in')).toBeVisible()
+    await expect(canvas.getByText('₹3.09')).toBeVisible()
+    await expect(canvas.getByText('₹135')).toBeVisible()
   }
 }
 
@@ -63,6 +77,39 @@ export const ManualMode: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByLabelText('Decal')).toHaveValue('96.5')
     await expect(canvas.getByLabelText('Cutting')).toHaveValue('82.25')
+  }
+}
+
+export const ManualCalculation: Story = {
+  args: {
+    defaultValues: {
+      companyId: '1',
+      modelName: 'Manual carton',
+      lengthMm: '400',
+      widthMm: '300',
+      heightMm: '200',
+      flapMm: '40',
+      topPaper: '180',
+      flutePaper: '140',
+      bottomPaper: '180',
+      ply: '5',
+      fluteType: 'N',
+      ups: '2.5',
+      paperRate: '52.50',
+      linerRate: '48',
+      boxRate: '135',
+      conversionRate: '2.50',
+      printing: '3.25',
+      lamination: '1.25',
+      calculationMode: 'manual',
+      manualDecalInch: '96.5',
+      manualCuttingInch: '82.25'
+    }
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('96.50 in')).toBeVisible()
+    await expect(canvas.getByText('82.25 in')).toBeVisible()
+    await expect(canvas.getByText('₹99.86')).toBeVisible()
   }
 }
 
@@ -92,6 +139,8 @@ export const Submit: Story = {
     await userEvent.type(canvas.getByLabelText('Paper Rate (Price)'), '50')
     await userEvent.type(canvas.getByLabelText('Liner Rate (Price)'), '45')
     await userEvent.type(canvas.getByLabelText('Box Rate (Price)'), '120')
+
+    await expect(canvas.getByText('₹1.50')).toBeVisible()
 
     await userEvent.click(canvas.getByRole('button', { name: 'Save box model' }))
 

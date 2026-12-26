@@ -1,4 +1,7 @@
 {
-  "*.{ts,tsx}": ["eslint --fix --max-warnings=0", "prettier --write"],
-  "*.{css,json,jsonc,md,mjs,yml,yaml,html}": "prettier --write"
+  "*.{ts,tsx}": [
+    "node node_modules/eslint/bin/eslint.js --fix --max-warnings=0",
+    "node node_modules/prettier/bin/prettier.cjs --write"
+  ],
+  "*.{css,json,jsonc,md,mjs,yml,yaml,html}": "node node_modules/prettier/bin/prettier.cjs --write"
 }

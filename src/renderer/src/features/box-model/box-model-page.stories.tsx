@@ -89,6 +89,8 @@ export const Submitted: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Save box model' }))
 
     await expect(await canvas.findByText('Box model captured')).toBeVisible()
+    await expect(canvas.getByText('Calculated Values')).toBeVisible()
+    await expect(canvas.getByText('₹1.50')).toBeVisible()
     await expect(canvas.getByText('400 × 300 × 200 mm · flap 40 mm')).toBeVisible()
 
     await userEvent.click(canvas.getByRole('button', { name: 'Edit details' }))

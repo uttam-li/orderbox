@@ -4,11 +4,12 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   resolve: {
     alias: {
-      '@shared': resolve('src/shared')
+      '@shared': resolve('src/shared'),
+      '@renderer': resolve('src/renderer/src')
     }
   },
   test: {
     environment: 'node',
-    include: ['src/{main,shared}/**/*.test.ts']
+    include: ['src/{main,shared,renderer}/**/*.test.ts']
   }
 })

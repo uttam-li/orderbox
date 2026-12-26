@@ -2,7 +2,9 @@ import { useRef, useState } from 'react'
 import { Button } from '@renderer/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@renderer/components/ui/card'
 import { cn } from '@renderer/lib/utils'
-import { BoxModelForm, type BoxModelCompanyOption, type BoxModelFormValues } from './box-model-form'
+import { BoxModelForm, type BoxModelCompanyOption } from './box-model-form'
+import { BoxModelCalculationPreview } from './box-model-calculation-preview'
+import { calculateBoxModelPreview, type BoxModelFormValues } from './box-model-form-values'
 
 export type BoxModelPageProps = {
   companies: BoxModelCompanyOption[]
@@ -73,6 +75,7 @@ type BoxModelSummaryProps = {
 
 function BoxModelSummary({ values, companies, onEdit, onAddAnother }: BoxModelSummaryProps) {
   const rows = buildSummaryRows(values, companies)
+  const calculation = calculateBoxModelPreview(values)
 
   return (
     <Card className="w-full">
@@ -92,6 +95,10 @@ function BoxModelSummary({ values, companies, onEdit, onAddAnother }: BoxModelSu
             </div>
           ))}
         </dl>
+        <BoxModelCalculationPreview
+          result={calculation}
+          description="Computed from this specification with the box model formulas."
+        />
         <div className="flex items-center justify-end gap-2 border-t border-hairline-soft pt-4">
           <Button variant="ghost" onClick={onEdit}>
             Edit details
@@ -107,9 +114,10 @@ function BoxModelSummary({ values, companies, onEdit, onAddAnother }: BoxModelSu
 
 /**
  * Box Model page: one focused column and a sectioned specification form
- * (Basic Information, Box Dimensions, Paper Details, Pricing & Calculation).
- * The session moves between editing and review without faking persistence,
- * mirroring the Company page until the model API is wired.
+ * (Basic Information, Box Dimensions, Paper Details, Pricing & Calculation)
+ * with a live calculated-values preview. The session moves between editing
+ * and review without faking persistence, mirroring the Company page until the
+ * model API is wired.
  */
 function BoxModelPage({ companies, className }: BoxModelPageProps) {
   const [session, setSession] = useState<FormSession>({ status: 'editing', formKey: 0 })

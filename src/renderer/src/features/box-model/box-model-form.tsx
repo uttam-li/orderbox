@@ -1,5 +1,5 @@
 import type { InputHTMLAttributes } from 'react'
-import { useForm, useWatch, type UseFormRegisterReturn } from 'react-hook-form'
+import { useForm, useWatch, type Control, type UseFormRegisterReturn } from 'react-hook-form'
 import { Button } from '@renderer/components/ui/button'
 import { Card, CardContent } from '@renderer/components/ui/card'
 import { Field } from '@renderer/components/ui/field'
@@ -15,36 +15,16 @@ import {
   isPositiveInteger
 } from '@renderer/lib/validation'
 import { cn } from '@renderer/lib/utils'
+import { BoxModelCalculationPreview } from './box-model-calculation-preview'
+import {
+  EMPTY_BOX_MODEL_FORM_VALUES,
+  calculateBoxModelPreview,
+  type BoxModelFormValues
+} from './box-model-form-values'
 
 export type BoxModelCompanyOption = {
   id: string
   label: string
-}
-
-export type BoxModelFormValues = {
-  companyId: string
-  modelName: string
-  lengthMm: string
-  widthMm: string
-  heightMm: string
-  flapMm: string
-  topPaper: string
-  flutePaper: string
-  bottomPaper: string
-  ply: string
-  fluteType: 'N' | 'E'
-  ups: string
-  paperRate: string
-  linerRate: string
-  boxRate: string
-  conversionRate: string
-  printing: string
-  lamination: string
-  calculationMode: 'auto' | 'manual'
-  manualDecalInch: string
-  manualCuttingInch: string
-  notes: string
-  paperNotes: string
 }
 
 export type BoxModelFormProps = {
@@ -53,32 +33,6 @@ export type BoxModelFormProps = {
   onSubmit: (values: BoxModelFormValues) => void | Promise<void>
   submitLabel?: string
   className?: string
-}
-
-const EMPTY_VALUES: BoxModelFormValues = {
-  companyId: '',
-  modelName: '',
-  lengthMm: '',
-  widthMm: '',
-  heightMm: '',
-  flapMm: '',
-  topPaper: '',
-  flutePaper: '',
-  bottomPaper: '',
-  ply: '',
-  fluteType: 'N',
-  ups: '',
-  paperRate: '',
-  linerRate: '',
-  boxRate: '',
-  conversionRate: '',
-  printing: '',
-  lamination: '',
-  calculationMode: 'auto',
-  manualDecalInch: '',
-  manualCuttingInch: '',
-  notes: '',
-  paperNotes: ''
 }
 
 const PLY_OPTIONS = ['3', '5', '7', '9'].map((value) => ({ value, label: `${value} ply` }))
@@ -175,6 +129,24 @@ function optionalMoney(value: string): true | string {
 }
 
 /**
+ * Isolated subscription so typing in any calculation field updates only the
+ * preview, not the whole form, and incomplete input simply hides results.
+ */
+function LiveCalculationPreview({ control }: { control: Control<BoxModelFormValues> }) {
+  const watchedValues = useWatch({ control })
+  const values = watchedValues
+    ? ({ ...EMPTY_BOX_MODEL_FORM_VALUES, ...watchedValues } as BoxModelFormValues)
+    : EMPTY_BOX_MODEL_FORM_VALUES
+
+  return (
+    <BoxModelCalculationPreview
+      result={calculateBoxModelPreview(values)}
+      description="Updates as you enter dimensions, paper, ply, UPS and rates."
+    />
+  )
+}
+
+/**
  * Box model (specification) form for one Company. It owns form state and
  * validation only; persistence is the caller's job. Numeric fields travel as
  * trimmed strings, matching how the schema stores rates as paise text.
@@ -192,7 +164,7 @@ function BoxModelForm({
     control,
     formState: { errors, isSubmitting }
   } = useForm<BoxModelFormValues>({
-    defaultValues: { ...EMPTY_VALUES, ...defaultValues }
+    defaultValues: { ...EMPTY_BOX_MODEL_FORM_VALUES, ...defaultValues }
   })
 
   const calculationMode = useWatch({ control, name: 'calculationMode' })
@@ -511,6 +483,8 @@ function BoxModelForm({
               />
             </Field>
           </FormSection>
+
+          <LiveCalculationPreview control={control} />
 
           <div className="flex items-center justify-end gap-2 border-t border-hairline-soft pt-4">
             <Button type="submit" disabled={isSubmitting}>
