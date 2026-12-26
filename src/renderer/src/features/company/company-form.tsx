@@ -1,4 +1,7 @@
+import { useEffect } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
+import type { CompanyField } from '@shared/company'
+import { parseRupeesToPaise } from '@shared/money'
 import { Button } from '@renderer/components/ui/button'
 import { Card, CardContent } from '@renderer/components/ui/card'
 import { DatePicker } from '@renderer/components/ui/date-picker'
@@ -6,28 +9,23 @@ import { Field } from '@renderer/components/ui/field'
 import { FormSection } from '@renderer/components/ui/form-section'
 import { Input } from '@renderer/components/ui/input'
 import { RadioCardGroup } from '@renderer/components/ui/radio-group'
+import { parseIsoDate } from '@renderer/lib/date'
 import { isBlank, isMoneyAmount } from '@renderer/lib/validation'
 import { cn } from '@renderer/lib/utils'
+import { EMPTY_COMPANY_FORM_VALUES, type CompanyFormValues } from './company-form-values'
 
-export type CompanyFormValues = {
-  name: string
-  openingBalance: string
-  direction: 'owed' | 'advance'
-  openingDate: string
-}
+export type { CompanyFormValues } from './company-form-values'
 
 export type CompanyFormProps = {
   defaultValues?: Partial<CompanyFormValues>
   onSubmit: (values: CompanyFormValues) => void | Promise<void>
   submitLabel?: string
   className?: string
-}
-
-const EMPTY_VALUES: CompanyFormValues = {
-  name: '',
-  openingBalance: '',
-  direction: 'owed',
-  openingDate: ''
+  fieldErrors?: Partial<Record<CompanyField, string>>
+  formError?: string | null
+  openingBalanceLocked?: boolean
+  onCancel?: () => void
+  cancelLabel?: string
 }
 
 const DIRECTIONS: Array<{
@@ -39,27 +37,56 @@ const DIRECTIONS: Array<{
   { value: 'advance', label: 'Advance', description: 'You hold their advance.' }
 ]
 
+const COMPANY_FIELDS: CompanyField[] = ['name', 'openingBalance', 'direction', 'openingDate']
+
 /**
- * Company master form. It only manages form state and validation; persistence
- * is the caller's job, so the same form serves the Storybook UI and the real
- * renderer.
+ * Company master form. It owns form state and user-facing validation only;
+ * Main remains the authority and its field errors are applied here.
  */
 function CompanyForm({
   defaultValues,
   onSubmit,
   submitLabel = 'Save company',
-  className
+  className,
+  fieldErrors,
+  formError,
+  openingBalanceLocked = false,
+  onCancel,
+  cancelLabel = 'Cancel'
 }: CompanyFormProps) {
   const {
     register,
     handleSubmit,
     control,
+    setError,
+    clearErrors,
+    getValues,
+    setValue,
     formState: { errors, isSubmitting }
   } = useForm<CompanyFormValues>({
-    defaultValues: { ...EMPTY_VALUES, ...defaultValues }
+    defaultValues: { ...EMPTY_COMPANY_FORM_VALUES, ...defaultValues }
   })
 
   const direction = useWatch({ control, name: 'direction' })
+  const openingBalance = useWatch({ control, name: 'openingBalance' })
+  const openingDate = useWatch({ control, name: 'openingDate' })
+
+  useEffect(() => {
+    for (const field of COMPANY_FIELDS) {
+      const message = fieldErrors?.[field]
+      if (message) {
+        setError(field, { type: 'server', message })
+      } else {
+        clearErrors(field)
+      }
+    }
+  }, [fieldErrors, setError, clearErrors])
+
+  useEffect(() => {
+    if (!openingBalanceLocked && isBlank(openingBalance) && openingDate !== '') {
+      setValue('openingDate', '', { shouldValidate: false })
+    }
+  }, [openingBalance, openingDate, openingBalanceLocked, setValue])
 
   const submit = handleSubmit((values) =>
     onSubmit({
@@ -84,6 +111,7 @@ function CompanyForm({
                 id="company-name"
                 placeholder="Northwind Packaging"
                 autoComplete="organization"
+                maxLength={120}
                 aria-invalid={errors.name ? true : undefined}
                 aria-describedby={errors.name ? 'company-name-error' : undefined}
                 {...register('name', {
@@ -97,7 +125,11 @@ function CompanyForm({
 
           <FormSection
             title="Opening Balance"
-            description="Optional. Leave it blank when the company starts at zero."
+            description={
+              openingBalanceLocked
+                ? 'Locked because this company already has purchase orders, challans or credits.'
+                : 'Optional. Leave it blank when the company starts at zero.'
+            }
           >
             <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
               <Field
@@ -117,6 +149,7 @@ function CompanyForm({
                     inputMode="decimal"
                     placeholder="0.00"
                     className="pl-7"
+                    disabled={openingBalanceLocked}
                     aria-invalid={errors.openingBalance ? true : undefined}
                     aria-describedby={errors.openingBalance ? 'opening-balance-error' : undefined}
                     {...register('openingBalance', {
@@ -127,8 +160,8 @@ function CompanyForm({
                         if (!isMoneyAmount(value)) {
                           return 'Enter an amount like 1250 or 1250.50'
                         }
-                        if (Number(value.trim()) <= 0) {
-                          return 'Amount must be greater than zero'
+                        if (!parseRupeesToPaise(value)) {
+                          return 'Amount must be greater than zero and within the allowed limit'
                         }
                         return true
                       }
@@ -137,12 +170,34 @@ function CompanyForm({
                 </div>
               </Field>
 
-              <Field label="As of" htmlFor="opening-date">
+              <Field label="As of" htmlFor="opening-date" error={errors.openingDate?.message}>
                 <Controller
                   control={control}
                   name="openingDate"
+                  rules={{
+                    validate: (value) => {
+                      if (value === '') {
+                        return true
+                      }
+                      if (!parseIsoDate(value)) {
+                        return 'Enter a real date'
+                      }
+                      if (isBlank(getValues('openingBalance'))) {
+                        return 'Enter an opening balance amount first'
+                      }
+                      return true
+                    }
+                  }}
                   render={({ field }) => (
-                    <DatePicker id="opening-date" value={field.value} onChange={field.onChange} />
+                    <DatePicker
+                      id="opening-date"
+                      value={field.value}
+                      onChange={field.onChange}
+                      disabled={openingBalanceLocked}
+                      {...(errors.openingDate
+                        ? { invalid: true, 'aria-describedby': 'opening-date-error' }
+                        : {})}
+                    />
                   )}
                 />
               </Field>
@@ -154,12 +209,32 @@ function CompanyForm({
               selectedValue={direction}
               inputProps={register('direction')}
               layout="cards"
+              disabled={openingBalanceLocked}
             />
+            {errors.direction?.message && (
+              <p id="direction-error" className="text-[12.5px] text-destructive">
+                {errors.direction.message}
+              </p>
+            )}
           </FormSection>
 
-          <div className="flex items-center justify-end gap-2 border-t border-hairline-soft pt-4">
+          {formError && (
+            <p
+              role="alert"
+              className="rounded-md border border-destructive/25 bg-destructive/5 px-3 py-2 text-[13px] text-destructive"
+            >
+              {formError}
+            </p>
+          )}
+
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-hairline-soft pt-4">
+            {onCancel && (
+              <Button type="button" variant="ghost" onClick={onCancel} disabled={isSubmitting}>
+                {cancelLabel}
+              </Button>
+            )}
             <Button type="submit" disabled={isSubmitting}>
-              {submitLabel}
+              {isSubmitting ? 'Saving…' : submitLabel}
             </Button>
           </div>
         </CardContent>

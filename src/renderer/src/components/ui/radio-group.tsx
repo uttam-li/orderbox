@@ -15,6 +15,7 @@ export type RadioCardGroupProps = {
   layout?: 'cards' | 'segments'
   size?: 'default' | 'compact'
   required?: boolean
+  disabled?: boolean
 }
 
 /**
@@ -33,7 +34,8 @@ function RadioCardGroup({
   inputProps,
   layout = 'cards',
   size = 'default',
-  required = false
+  required = false,
+  disabled = false
 }: RadioCardGroupProps) {
   return (
     <fieldset className="flex min-w-0 flex-col gap-1.5">
@@ -59,7 +61,8 @@ function RadioCardGroup({
             <label
               key={option.value}
               className={cn(
-                'relative flex cursor-pointer transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-foreground/25',
+                'relative flex transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-foreground/25',
+                disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
                 layout === 'segments'
                   ? cn(
                       'items-center justify-center rounded-md border text-[13px] font-medium',
@@ -94,7 +97,13 @@ function RadioCardGroup({
               ) : (
                 option.label
               )}
-              <input type="radio" value={option.value} className="sr-only" {...inputProps} />
+              <input
+                type="radio"
+                value={option.value}
+                className="sr-only"
+                {...inputProps}
+                disabled={disabled || inputProps.disabled === true}
+              />
             </label>
           )
         })}

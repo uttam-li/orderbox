@@ -4,7 +4,9 @@ import { BoxModelPage } from './features/box-model/box-model-page'
 import { SAMPLE_COMPANIES } from './features/box-model/sample-companies'
 import { ChallanPage } from './features/challan/challan-page'
 import { SAMPLE_CHALLAN_COMPANIES } from './features/challan/sample-companies'
-import { CompanyPage } from './features/company/company-page'
+import { CompanyDetailPage } from './features/company/company-detail-page'
+import { CompanyFormPage } from './features/company/company-form-page'
+import { CompanyListPage } from './features/company/company-list-page'
 import { CreditPage } from './features/credit/credit-page'
 import { SAMPLE_CREDIT_COMPANIES } from './features/credit/sample-companies'
 import { DashboardPage } from './features/dashboard/dashboard-page'
@@ -25,7 +27,10 @@ export const router = createHashRouter([
     children: [
       { index: true, element: <Navigate to="/dashboard" replace /> },
       { path: 'dashboard', element: <DashboardPage /> },
-      { path: 'company', element: <CompanyPage /> },
+      { path: 'company', element: <CompanyListPage /> },
+      { path: 'company/new', element: <CompanyFormPage mode="create" /> },
+      { path: 'company/:companyId', element: <CompanyDetailPage /> },
+      { path: 'company/:companyId/edit', element: <CompanyFormPage mode="edit" /> },
       { path: 'box-model', element: <BoxModelPage companies={SAMPLE_COMPANIES} /> },
       {
         path: 'purchase-order',

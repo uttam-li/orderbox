@@ -61,7 +61,7 @@ async function bootstrap(): Promise<void> {
     )
   }
 
-  registerIpc()
+  registerIpc(database.db)
   if (database.recoveredFromCorruption) {
     await showRecoveryNotice(database)
   }

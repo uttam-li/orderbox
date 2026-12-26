@@ -22,7 +22,7 @@ const DIRECTION_OPTIONS: RadioCardOption[] = [
   { value: 'advance', label: 'Advance', description: 'You hold their advance.' }
 ]
 
-function CardsDemo() {
+function CardsDemo({ disabled = false }: { disabled?: boolean }) {
   const { register, control } = useForm<{ direction: string }>({
     defaultValues: { direction: 'owed' }
   })
@@ -35,6 +35,7 @@ function CardsDemo() {
         selectedValue={direction}
         inputProps={register('direction')}
         layout="cards"
+        disabled={disabled}
       />
     </form>
   )
@@ -71,6 +72,14 @@ export const Cards: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByText('Advance'))
     await expect(canvas.getByRole('radio', { name: 'Advance' })).toBeChecked()
+  }
+}
+
+export const Disabled: Story = {
+  render: () => <CardsDemo disabled />,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('radio', { name: /Owed/ })).toBeDisabled()
+    await expect(canvas.getByRole('radio', { name: /Advance/ })).toBeDisabled()
   }
 }
 

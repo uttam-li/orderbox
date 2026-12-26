@@ -1,6 +1,10 @@
+import type { AppDatabase } from '../db/database'
+import { registerCompanyIpc } from './company'
+
 /**
- * Registers every feature's IPC handlers. No business feature is wired yet;
- * each new feature adds its repository here, validated and sender-checked in
- * its own handler module (see README, "Adding a feature").
+ * Registers every feature's IPC handlers. Each feature validates its own
+ * payloads in Main and checks that the caller is the trusted app frame.
  */
-export function registerIpc(): void {}
+export function registerIpc(db: AppDatabase): void {
+  registerCompanyIpc(db)
+}
