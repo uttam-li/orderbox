@@ -379,6 +379,18 @@ describe('company module', () => {
       expect(page.items[0]?.openingBalance).toEqual(BALANCE)
     })
 
+    it('returns every company as an option ordered case-insensitively', () => {
+      const zeta = companies.create({ name: 'zeta', openingBalance: null })
+      const acme = companies.create({ name: 'Acme', openingBalance: BALANCE })
+      const beta = companies.create({ name: 'beta', openingBalance: null })
+
+      expect(companies.options()).toEqual([
+        { id: acme.id, name: 'Acme' },
+        { id: beta.id, name: 'beta' },
+        { id: zeta.id, name: 'zeta' }
+      ])
+    })
+
     it('searches a literal substring, trimming the search text', () => {
       companies.create({ name: '100% Packaging', openingBalance: null })
       companies.create({ name: 'Box_Works', openingBalance: null })

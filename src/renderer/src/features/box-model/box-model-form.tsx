@@ -1,5 +1,7 @@
-import type { InputHTMLAttributes } from 'react'
+import { useEffect, type InputHTMLAttributes } from 'react'
 import { useForm, useWatch, type Control, type UseFormRegisterReturn } from 'react-hook-form'
+import type { BoxModelField } from '@shared/box-model'
+import type { CompanyOption } from '@shared/company'
 import { Button } from '@renderer/components/ui/button'
 import { Card, CardContent } from '@renderer/components/ui/card'
 import { Field } from '@renderer/components/ui/field'
@@ -8,31 +10,29 @@ import { Input } from '@renderer/components/ui/input'
 import { RadioCardGroup } from '@renderer/components/ui/radio-group'
 import { Select } from '@renderer/components/ui/select'
 import { Textarea } from '@renderer/components/ui/textarea'
-import {
-  isBlank,
-  isMoneyAmount,
-  isPositiveDecimal,
-  isPositiveInteger
-} from '@renderer/lib/validation'
 import { cn } from '@renderer/lib/utils'
 import { BoxModelCalculationPreview } from './box-model-calculation-preview'
 import {
   EMPTY_BOX_MODEL_FORM_VALUES,
   calculateBoxModelPreview,
+  optionalNonNegativeDecimal,
+  requiredMoney,
+  requiredPositiveDecimal,
+  requiredPositiveInteger,
   type BoxModelFormValues
 } from './box-model-form-values'
 
-export type BoxModelCompanyOption = {
-  id: string
-  label: string
-}
-
 export type BoxModelFormProps = {
-  companies: BoxModelCompanyOption[]
+  companies: CompanyOption[]
   defaultValues?: Partial<BoxModelFormValues>
   onSubmit: (values: BoxModelFormValues) => void | Promise<void>
   submitLabel?: string
   className?: string
+  fieldErrors?: Partial<Record<BoxModelField, string>>
+  formError?: string | null
+  companyLocked?: boolean
+  onCancel?: () => void
+  cancelLabel?: string
 }
 
 const PLY_OPTIONS = ['3', '5', '7', '9'].map((value) => ({ value, label: `${value} ply` }))
@@ -46,6 +46,35 @@ const CALCULATION_MODE_OPTIONS = [
   { value: 'auto', label: 'Auto' },
   { value: 'manual', label: 'Manual' }
 ]
+
+const BOX_MODEL_FIELDS: BoxModelField[] = [
+  'companyId',
+  'modelName',
+  'lengthMm',
+  'widthMm',
+  'heightMm',
+  'flapMm',
+  'topPaper',
+  'flutePaper',
+  'bottomPaper',
+  'ply',
+  'fluteType',
+  'ups',
+  'paperRate',
+  'linerRate',
+  'boxRate',
+  'conversionRate',
+  'printing',
+  'lamination',
+  'calculationMode',
+  'manualDecalInch',
+  'manualCuttingInch',
+  'notes',
+  'paperNotes'
+]
+
+const MAX_NAME_LENGTH = 120
+const MAX_NOTES_LENGTH = 2000
 
 type TextFieldProps = {
   id: string
@@ -97,37 +126,6 @@ function TextField({
   )
 }
 
-function requiredPositiveInteger(value: string): true | string {
-  if (isBlank(value)) {
-    return 'This field is required'
-  }
-  return isPositiveInteger(value) || 'Enter a whole number greater than zero'
-}
-
-function requiredPositiveDecimal(value: string): true | string {
-  if (isBlank(value)) {
-    return 'This field is required'
-  }
-  return isPositiveDecimal(value) || 'Enter a number greater than zero'
-}
-
-function requiredMoney(value: string): true | string {
-  if (isBlank(value)) {
-    return 'This field is required'
-  }
-  if (!isMoneyAmount(value)) {
-    return 'Enter an amount like 1250 or 1250.50'
-  }
-  return Number(value.trim()) > 0 || 'Amount must be greater than zero'
-}
-
-function optionalMoney(value: string): true | string {
-  if (isBlank(value)) {
-    return true
-  }
-  return isMoneyAmount(value) || 'Enter an amount like 1250 or 1250.50'
-}
-
 /**
  * Isolated subscription so typing in any calculation field updates only the
  * preview, not the whole form, and incomplete input simply hides results.
@@ -156,18 +154,36 @@ function BoxModelForm({
   defaultValues,
   onSubmit,
   submitLabel = 'Save box model',
-  className
+  className,
+  fieldErrors,
+  formError,
+  companyLocked = false,
+  onCancel,
+  cancelLabel = 'Cancel'
 }: BoxModelFormProps) {
   const {
     register,
     handleSubmit,
     control,
+    setError,
+    clearErrors,
     formState: { errors, isSubmitting }
   } = useForm<BoxModelFormValues>({
     defaultValues: { ...EMPTY_BOX_MODEL_FORM_VALUES, ...defaultValues }
   })
 
   const calculationMode = useWatch({ control, name: 'calculationMode' })
+
+  useEffect(() => {
+    for (const field of BOX_MODEL_FIELDS) {
+      const message = fieldErrors?.[field]
+      if (message) {
+        setError(field, { type: 'server', message })
+      } else {
+        clearErrors(field)
+      }
+    }
+  }, [fieldErrors, setError, clearErrors])
 
   const submit = handleSubmit((values) => {
     const trimmed: BoxModelFormValues = {
@@ -210,6 +226,7 @@ function BoxModelForm({
               <Field
                 label="Company"
                 htmlFor="box-model-company"
+                hint={companyLocked ? 'Company cannot be changed after creation.' : undefined}
                 error={errors.companyId?.message}
                 required
               >
@@ -222,11 +239,12 @@ function BoxModelForm({
                   {...register('companyId', {
                     validate: (value) => value.trim() !== '' || 'Select a company'
                   })}
+                  disabled={companyLocked}
                 >
                   <option value="">Select company...</option>
                   {companies.map((company) => (
-                    <option key={company.id} value={company.id}>
-                      {company.label}
+                    <option key={company.id} value={String(company.id)}>
+                      {company.name}
                     </option>
                   ))}
                 </Select>
@@ -240,19 +258,31 @@ function BoxModelForm({
                 error={errors.modelName?.message}
                 reg={register('modelName', {
                   required: 'Model name is required',
-                  maxLength: { value: 120, message: 'Keep the name under 120 characters' },
+                  maxLength: {
+                    value: MAX_NAME_LENGTH,
+                    message: 'Keep the name under 120 characters'
+                  },
                   validate: (value) => value.trim().length > 0 || 'Model name is required'
                 })}
               />
             </div>
 
             <div className="grid gap-x-4 gap-y-5 sm:grid-cols-3">
-              <Field label="Flute Type" htmlFor="flute-type" required>
+              <Field
+                label="Flute Type"
+                htmlFor="flute-type"
+                error={errors.fluteType?.message}
+                required
+              >
                 <Select
                   id="flute-type"
                   className="h-8"
+                  aria-invalid={errors.fluteType ? true : undefined}
+                  aria-describedby={errors.fluteType ? 'flute-type-error' : undefined}
                   aria-required="true"
-                  {...register('fluteType')}
+                  {...register('fluteType', {
+                    validate: (value) => value === 'N' || value === 'E' || 'Choose N or E flute'
+                  })}
                 >
                   {FLUTE_TYPE_OPTIONS.map((option) => (
                     <option key={option.value} value={option.value}>
@@ -387,11 +417,17 @@ function BoxModelForm({
               />
             </div>
 
-            <Field label="Paper Notes" htmlFor="paper-notes">
+            <Field label="Paper Notes" htmlFor="paper-notes" error={errors.paperNotes?.message}>
               <Textarea
                 id="paper-notes"
                 placeholder="Enter paper details..."
-                {...register('paperNotes')}
+                aria-invalid={errors.paperNotes ? true : undefined}
+                aria-describedby={errors.paperNotes ? 'paper-notes-error' : undefined}
+                {...register('paperNotes', {
+                  validate: (value) =>
+                    value.trim().length <= MAX_NOTES_LENGTH ||
+                    'Keep paper notes under 2000 characters'
+                })}
               />
             </Field>
           </FormSection>
@@ -401,11 +437,18 @@ function BoxModelForm({
               legend="Calculation Mode"
               options={CALCULATION_MODE_OPTIONS}
               selectedValue={calculationMode}
-              inputProps={register('calculationMode')}
+              inputProps={register('calculationMode', {
+                validate: (value) => value === 'auto' || value === 'manual' || 'Choose a mode'
+              })}
               layout="segments"
               size="compact"
               required
             />
+            {errors.calculationMode?.message && (
+              <p id="calculation-mode-error" className="text-[12.5px] text-destructive">
+                {errors.calculationMode.message}
+              </p>
+            )}
             {calculationMode === 'manual' && (
               <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
                 <TextField
@@ -446,7 +489,7 @@ function BoxModelForm({
                 inputMode="decimal"
                 placeholder="0"
                 error={errors.conversionRate?.message}
-                reg={register('conversionRate', { validate: optionalMoney })}
+                reg={register('conversionRate', { validate: optionalNonNegativeDecimal })}
               />
               <TextField
                 id="printing"
@@ -454,7 +497,7 @@ function BoxModelForm({
                 inputMode="decimal"
                 placeholder="0"
                 error={errors.printing?.message}
-                reg={register('printing', { validate: optionalMoney })}
+                reg={register('printing', { validate: optionalNonNegativeDecimal })}
               />
               <TextField
                 id="lamination"
@@ -462,7 +505,7 @@ function BoxModelForm({
                 inputMode="decimal"
                 placeholder="0"
                 error={errors.lamination?.message}
-                reg={register('lamination', { validate: optionalMoney })}
+                reg={register('lamination', { validate: optionalNonNegativeDecimal })}
               />
               <TextField
                 id="box-rate"
@@ -475,20 +518,39 @@ function BoxModelForm({
               />
             </div>
 
-            <Field label="Notes" htmlFor="box-model-notes">
+            <Field label="Notes" htmlFor="box-model-notes" error={errors.notes?.message}>
               <Textarea
                 id="box-model-notes"
                 placeholder="Enter additional notes..."
-                {...register('notes')}
+                aria-invalid={errors.notes ? true : undefined}
+                aria-describedby={errors.notes ? 'box-model-notes-error' : undefined}
+                {...register('notes', {
+                  validate: (value) =>
+                    value.trim().length <= MAX_NOTES_LENGTH || 'Keep notes under 2000 characters'
+                })}
               />
             </Field>
           </FormSection>
 
           <LiveCalculationPreview control={control} />
 
-          <div className="flex items-center justify-end gap-2 border-t border-hairline-soft pt-4">
+          {formError && (
+            <p
+              role="alert"
+              className="rounded-md border border-destructive/25 bg-destructive/5 px-3 py-2 text-[13px] text-destructive"
+            >
+              {formError}
+            </p>
+          )}
+
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-hairline-soft pt-4">
+            {onCancel && (
+              <Button type="button" variant="ghost" onClick={onCancel} disabled={isSubmitting}>
+                {cancelLabel}
+              </Button>
+            )}
             <Button type="submit" disabled={isSubmitting}>
-              {submitLabel}
+              {isSubmitting ? 'Saving…' : submitLabel}
             </Button>
           </div>
         </CardContent>

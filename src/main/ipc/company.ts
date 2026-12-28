@@ -24,7 +24,17 @@ export function registerCompanyIpc(db: AppDatabase): void {
     })
   }
 
+  const handleNoInput = (channel: string, run: () => ApiResult<unknown>): void => {
+    ipcMain.handle(channel, (event, ...args: unknown[]) => {
+      if (!isTrustedIpcSender(event) || args.length !== 0) {
+        return REJECTED
+      }
+      return run()
+    })
+  }
+
   handle(IPC.companies.list, handlers.list)
+  handleNoInput(IPC.companies.options, handlers.options)
   handle(IPC.companies.get, handlers.get)
   handle(IPC.companies.create, handlers.create)
   handle(IPC.companies.update, handlers.update)

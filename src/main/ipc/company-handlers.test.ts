@@ -25,6 +25,7 @@ describe('company IPC handlers', () => {
     if (!created.ok) throw new Error('expected create success')
 
     expect(handlers.get(created.data.id)).toEqual({ ok: true, data: created.data })
+    expect(handlers.options()).toEqual({ ok: true, data: [{ id: created.data.id, name: 'Acme' }] })
     expect(handlers.list({})).toMatchObject({
       ok: true,
       data: { total: 1, items: [{ id: created.data.id }] }
@@ -82,6 +83,9 @@ describe('company IPC handlers', () => {
     const failure = new Error('SQLITE secret detail and path')
     const broken: CompanyModule = {
       list() {
+        throw failure
+      },
+      options() {
         throw failure
       },
       get() {

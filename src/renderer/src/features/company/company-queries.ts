@@ -3,6 +3,7 @@ import type {
   CompanyDetail,
   CompanyListPage,
   CompanyListQuery,
+  CompanyOption,
   CreateCompanyInput,
   UpdateCompanyInput
 } from '@shared/company'
@@ -12,6 +13,7 @@ export const companyKeys = {
   all: ['companies'] as const,
   lists: () => [...companyKeys.all, 'list'] as const,
   list: (query: CompanyListQuery) => [...companyKeys.lists(), query] as const,
+  options: () => [...companyKeys.all, 'options'] as const,
   details: () => [...companyKeys.all, 'detail'] as const,
   detail: (id: number) => [...companyKeys.details(), id] as const
 }
@@ -21,6 +23,15 @@ export function useCompanyList(query: CompanyListQuery) {
     queryKey: companyKeys.list(query),
     queryFn: () => companyApi.list(query),
     placeholderData: (previous) => previous,
+    retry: false
+  })
+}
+
+export function useCompanyOptions(enabled = true) {
+  return useQuery<CompanyOption[]>({
+    queryKey: companyKeys.options(),
+    queryFn: () => companyApi.options(),
+    enabled,
     retry: false
   })
 }
@@ -41,6 +52,7 @@ export function useCreateCompany() {
     onSuccess: (company) => {
       queryClient.setQueryData(companyKeys.detail(company.id), company)
       void queryClient.invalidateQueries({ queryKey: companyKeys.lists() })
+      void queryClient.invalidateQueries({ queryKey: companyKeys.options() })
     }
   })
 }
@@ -52,6 +64,7 @@ export function useUpdateCompany() {
     onSuccess: (company) => {
       queryClient.setQueryData(companyKeys.detail(company.id), company)
       void queryClient.invalidateQueries({ queryKey: companyKeys.lists() })
+      void queryClient.invalidateQueries({ queryKey: companyKeys.options() })
     }
   })
 }
@@ -63,6 +76,7 @@ export function useDeleteCompany() {
     onSuccess: ({ id }) => {
       queryClient.removeQueries({ queryKey: companyKeys.detail(id) })
       void queryClient.invalidateQueries({ queryKey: companyKeys.lists() })
+      void queryClient.invalidateQueries({ queryKey: companyKeys.options() })
     }
   })
 }

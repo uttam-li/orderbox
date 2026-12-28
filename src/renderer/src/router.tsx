@@ -1,7 +1,8 @@
 import { createHashRouter, Navigate } from 'react-router'
 import { ShellLayout } from './components/layout/shell-layout'
-import { BoxModelPage } from './features/box-model/box-model-page'
-import { SAMPLE_COMPANIES } from './features/box-model/sample-companies'
+import { BoxModelDetailPage } from './features/box-model/box-model-detail-page'
+import { BoxModelFormPage } from './features/box-model/box-model-form-page'
+import { BoxModelListPage } from './features/box-model/box-model-list-page'
 import { ChallanPage } from './features/challan/challan-page'
 import { SAMPLE_CHALLAN_COMPANIES } from './features/challan/sample-companies'
 import { CompanyDetailPage } from './features/company/company-detail-page'
@@ -31,7 +32,10 @@ export const router = createHashRouter([
       { path: 'company/new', element: <CompanyFormPage mode="create" /> },
       { path: 'company/:companyId', element: <CompanyDetailPage /> },
       { path: 'company/:companyId/edit', element: <CompanyFormPage mode="edit" /> },
-      { path: 'box-model', element: <BoxModelPage companies={SAMPLE_COMPANIES} /> },
+      { path: 'box-model', element: <BoxModelListPage /> },
+      { path: 'box-model/new', element: <BoxModelFormPage mode="create" /> },
+      { path: 'box-model/:boxModelId', element: <BoxModelDetailPage /> },
+      { path: 'box-model/:boxModelId/edit', element: <BoxModelFormPage mode="edit" /> },
       {
         path: 'purchase-order',
         element: (

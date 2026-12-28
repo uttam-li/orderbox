@@ -2,6 +2,7 @@ import type {
   CompanyCapabilities,
   CompanyDetail,
   CompanyListPage,
+  CompanyOption,
   CompanySummary,
   OpeningBalanceDto
 } from '@shared/company'
@@ -139,6 +140,7 @@ export type CompanyModule = ReturnType<typeof createCompanyModule>
  */
 export function createCompanyModule(db: AppDatabase) {
   const getCompanyRow = db.prepare(`${COMPANY_SELECT} WHERE c.id = ?`)
+  const listOptions = db.prepare('SELECT id, name FROM companies ORDER BY name_normalized, id')
   const listAll = db.prepare(`${COMPANY_SELECT} ORDER BY c.name_normalized, c.id LIMIT ? OFFSET ?`)
   const listMatching = db.prepare(
     `${COMPANY_SELECT}
@@ -308,6 +310,10 @@ export function createCompanyModule(db: AppDatabase) {
   return {
     list(input: unknown): CompanyListPage {
       return listTransaction(parseListQuery(input))
+    },
+
+    options(): CompanyOption[] {
+      return listOptions.all() as CompanyOption[]
     },
 
     get(input: unknown): CompanyDetail {

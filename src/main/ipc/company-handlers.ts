@@ -32,6 +32,9 @@ export function createCompanyHandlers(companies: CompanyModule, logger: Logger =
     list(input: unknown) {
       return run('list', logger, () => companies.list(input))
     },
+    options() {
+      return run('options', logger, () => companies.options())
+    },
     get(input: unknown) {
       return run('get', logger, () => companies.get(input))
     },

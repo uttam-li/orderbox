@@ -1,3 +1,5 @@
+import type { ApiError, ApiResult as ApiResultEnvelope } from './api'
+
 export type OpeningBalanceDirection = 'owed' | 'advance'
 
 export type OpeningBalanceDto = {
@@ -57,10 +59,11 @@ export type CompanyErrorCode =
   | 'OPENING_BALANCE_LOCKED'
   | 'INTERNAL'
 
-export type CompanyError = {
-  code: CompanyErrorCode
-  message: string
-  fieldErrors?: Partial<Record<CompanyField, string>>
+export type CompanyOption = {
+  id: number
+  name: string
 }
 
-export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: CompanyError }
+export type CompanyError = ApiError<CompanyErrorCode, CompanyField>
+
+export type ApiResult<T> = ApiResultEnvelope<T, CompanyError>

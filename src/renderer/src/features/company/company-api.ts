@@ -4,6 +4,7 @@ import type {
   CompanyError,
   CompanyListPage,
   CompanyListQuery,
+  CompanyOption,
   CreateCompanyInput,
   UpdateCompanyInput
 } from '@shared/company'
@@ -51,6 +52,9 @@ export function getCompanyRequestError(error: unknown): CompanyRequestError {
 export const companyApi = {
   list(query: CompanyListQuery): Promise<CompanyListPage> {
     return call(() => window.api.companies.list(query))
+  },
+  options(): Promise<CompanyOption[]> {
+    return call(() => window.api.companies.options())
   },
   get(id: number): Promise<CompanyDetail> {
     return call(() => window.api.companies.get(id))

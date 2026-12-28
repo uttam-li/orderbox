@@ -1,9 +1,50 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, waitFor } from 'storybook/test'
+import { Box, Building2, ClipboardList, IndianRupee, LayoutDashboard, Truck } from 'lucide-react'
+import type { CompanyOption } from '@shared/company'
+import { AppShell } from '@renderer/components/layout/app-shell'
+import type { SidebarItem } from '@renderer/components/layout/app-sidebar'
 import { BoxModelForm } from './box-model-form'
-import { SAMPLE_COMPANIES } from './sample-companies'
 
-const companies = SAMPLE_COMPANIES
+const companies: CompanyOption[] = [
+  { id: 1, name: 'Northwind Packaging' },
+  { id: 2, name: 'Acme Packers' }
+]
+
+const sidebarItems: SidebarItem[] = [
+  { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { key: 'company', label: 'Company', icon: Building2 },
+  { key: 'box-model', label: 'Box Model', icon: Box },
+  { key: 'purchase-order', label: 'Purchase Order', icon: ClipboardList },
+  { key: 'challan', label: 'Challan', icon: Truck },
+  { key: 'credit', label: 'Credit', icon: IndianRupee }
+]
+
+const FILLED_VALUES = {
+  companyId: '1',
+  modelName: 'Carton 400 × 300 × 200',
+  lengthMm: '400',
+  widthMm: '300',
+  heightMm: '200',
+  flapMm: '40',
+  topPaper: '180',
+  flutePaper: '140',
+  bottomPaper: '180',
+  ply: '5',
+  fluteType: 'N' as const,
+  ups: '4',
+  paperRate: '52.50',
+  linerRate: '48',
+  boxRate: '135',
+  conversionRate: '2.50',
+  printing: '3.25',
+  lamination: '1.25',
+  calculationMode: 'auto' as const,
+  manualDecalInch: '',
+  manualCuttingInch: '',
+  notes: '',
+  paperNotes: ''
+}
 
 const meta = {
   component: BoxModelForm,
@@ -123,6 +164,61 @@ export const ValidationErrors: Story = {
   }
 }
 
+export const ServerErrors: Story = {
+  args: {
+    defaultValues: FILLED_VALUES,
+    fieldErrors: {
+      modelName: 'A box model with this name already exists for this company.',
+      paperRate: 'Paper rate must be a positive whole number of paise.',
+      notes: 'Keep notes under 2000 characters.'
+    },
+    formError: 'The box model could not be saved. Check the highlighted fields.'
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByText('A box model with this name already exists for this company.')
+    ).toBeVisible()
+    await expect(
+      canvas.getByText('Paper rate must be a positive whole number of paise.')
+    ).toBeVisible()
+    await expect(canvas.getByText('Keep notes under 2000 characters.')).toBeVisible()
+    await expect(await canvas.findByRole('alert')).toHaveTextContent(
+      'The box model could not be saved'
+    )
+  }
+}
+
+export const EditingLockedCompany: Story = {
+  args: {
+    defaultValues: FILLED_VALUES,
+    companyLocked: true,
+    submitLabel: 'Save changes',
+    onCancel: fn()
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    await expect(canvas.getByLabelText('Company')).toBeDisabled()
+    await expect(canvas.getByLabelText('Model Name')).toBeEnabled()
+    await expect(canvas.getByText('Company cannot be changed after creation.')).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: 'Cancel' }))
+    await expect(args.onCancel).toHaveBeenCalled()
+  }
+}
+
+export const Saving: Story = {
+  args: {
+    defaultValues: FILLED_VALUES,
+    companyLocked: true,
+    submitLabel: 'Save changes',
+    onSubmit: fn(() => new Promise<void>(() => undefined)),
+    onCancel: fn()
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Save changes' }))
+    await expect(await canvas.findByRole('button', { name: 'Saving…' })).toBeDisabled()
+    await expect(canvas.getByRole('button', { name: 'Cancel' })).toBeDisabled()
+  }
+}
+
 export const Submit: Story = {
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.selectOptions(canvas.getByLabelText('Company'), '1')
@@ -158,5 +254,32 @@ export const Submit: Story = {
         })
       )
     )
+  }
+}
+
+export const InAppShell: Story = {
+  render: (args) => (
+    <AppShell items={sidebarItems} activeKey="box-model" onSelect={fn()}>
+      <BoxModelForm {...args} />
+    </AppShell>
+  ),
+  parameters: { layout: 'fullscreen' },
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.getByRole('button', { name: 'Box Model' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    )
+
+    // Regression: selecting a segment must not scroll the page. The sr-only
+    // radio is anchored inside its label, so focusing it cannot jump the scrollport.
+    const main = canvas.getByRole('main')
+    main.scrollTop = main.scrollHeight
+    const scrollTopBefore = main.scrollTop
+    await userEvent.click(canvas.getByText('Manual'))
+    await expect(canvas.getByRole('radio', { name: 'Manual' })).toBeChecked()
+    await expect(main.scrollTop).toBe(scrollTopBefore)
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Collapse sidebar' }))
+    await expect(canvas.getByRole('button', { name: 'Expand sidebar' })).toBeVisible()
   }
 }
