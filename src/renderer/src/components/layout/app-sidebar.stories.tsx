@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn } from 'storybook/test'
-import { Building2, LayoutDashboard } from 'lucide-react'
+import { Building2, LayoutDashboard, Settings } from 'lucide-react'
 import { AppSidebar, type SidebarItem } from './app-sidebar'
 
 const items: SidebarItem[] = [
@@ -8,10 +8,13 @@ const items: SidebarItem[] = [
   { key: 'company', label: 'Company', icon: Building2 }
 ]
 
+const footerItems: SidebarItem[] = [{ key: 'settings', label: 'Settings', icon: Settings }]
+
 const meta = {
   component: AppSidebar,
   args: {
     items,
+    footerItems,
     activeKey: 'dashboard',
     onSelect: fn(),
     collapsed: false,
@@ -54,10 +57,27 @@ export const CompanyActive: Story = {
   }
 }
 
+export const SettingsActive: Story = {
+  args: { activeKey: 'settings' },
+  play: async ({ args, canvas, userEvent }) => {
+    const settingsButton = canvas.getByRole('button', { name: 'Settings' })
+    await expect(settingsButton).toHaveAttribute('aria-current', 'page')
+    await expect(canvas.getByRole('button', { name: 'Dashboard' })).not.toHaveAttribute(
+      'aria-current'
+    )
+    await expect(canvas.getByRole('navigation', { name: 'Application' })).toContainElement(
+      settingsButton
+    )
+    await userEvent.click(settingsButton)
+    await expect(args.onSelect).toHaveBeenCalledWith('settings')
+  }
+}
+
 export const Collapsed: Story = {
   args: { collapsed: true },
   play: async ({ args, canvas, userEvent }) => {
     await expect(canvas.getByRole('button', { name: 'Dashboard' })).toBeVisible()
+    await expect(canvas.getByRole('button', { name: 'Settings' })).toBeVisible()
     await userEvent.click(canvas.getByRole('button', { name: 'Expand sidebar' }))
     await expect(args.onCollapsedChange).toHaveBeenCalledWith(false)
   }

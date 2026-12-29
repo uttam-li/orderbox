@@ -1064,7 +1064,7 @@ function ErpShellPrototype({
         <>
           <div
             aria-hidden="true"
-            className="fixed inset-0 z-40 animate-in bg-ink/20 fade-in motion-reduce:animate-none"
+            className="fixed inset-0 z-40 animate-in bg-scrim/20 fade-in motion-reduce:animate-none"
             onClick={() => setDrawerOpen(false)}
           />
           <div className="fixed inset-y-0 left-0 z-50 animate-in duration-200 fade-in slide-in-from-left-4 motion-reduce:animate-none">

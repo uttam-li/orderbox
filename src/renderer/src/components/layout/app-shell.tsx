@@ -7,7 +7,8 @@ import { AppSidebar, type SidebarItem } from './app-sidebar'
 
 export type AppShellProps = {
   items: SidebarItem[]
-  activeKey: string
+  footerItems?: SidebarItem[]
+  activeKey?: string | undefined
   onSelect: (key: string) => void
   children: ReactNode
 }
@@ -23,7 +24,7 @@ const COMPACT_QUERY = '(max-width: 767px)'
  * On compact windows the sidebar leaves the flow and opens as a drawer from
  * the top header, so the page keeps its full width.
  */
-function AppShell({ items, activeKey, onSelect, children }: AppShellProps) {
+function AppShell({ items, footerItems = [], activeKey, onSelect, children }: AppShellProps) {
   const [collapsed, setCollapsed] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const isCompact = useMediaQuery(COMPACT_QUERY)
@@ -85,12 +86,13 @@ function AppShell({ items, activeKey, onSelect, children }: AppShellProps) {
             <>
               <div
                 aria-hidden="true"
-                className="fixed inset-0 z-40 animate-in bg-ink/20 fade-in motion-reduce:animate-none"
+                className="fixed inset-0 z-40 animate-in bg-scrim/20 fade-in motion-reduce:animate-none"
                 onClick={() => setDrawerOpen(false)}
               />
               <div className="fixed inset-y-0 left-0 z-50 animate-in duration-200 fade-in slide-in-from-left-4 motion-reduce:animate-none">
                 <AppSidebar
                   items={items}
+                  footerItems={footerItems}
                   activeKey={activeKey}
                   onSelect={handleSelect}
                   onCollapsedChange={() => setDrawerOpen(false)}
@@ -101,6 +103,7 @@ function AppShell({ items, activeKey, onSelect, children }: AppShellProps) {
         ) : (
           <AppSidebar
             items={items}
+            footerItems={footerItems}
             activeKey={activeKey}
             onSelect={onSelect}
             collapsed={collapsed}

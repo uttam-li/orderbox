@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { IPC, type Api } from '@shared/ipc'
+import { readInitialThemeArgument } from '@shared/settings'
 
 const api: Api = {
   companies: {
@@ -38,6 +39,11 @@ const api: Api = {
     create: (input) => ipcRenderer.invoke(IPC.credits.create, input),
     update: (input) => ipcRenderer.invoke(IPC.credits.update, input),
     delete: (id) => ipcRenderer.invoke(IPC.credits.delete, id)
+  },
+  settings: {
+    initialTheme: readInitialThemeArgument(process.argv),
+    get: () => ipcRenderer.invoke(IPC.settings.get),
+    update: (input) => ipcRenderer.invoke(IPC.settings.update, input)
   }
 }
 

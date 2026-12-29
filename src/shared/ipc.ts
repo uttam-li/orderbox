@@ -41,6 +41,7 @@ import type {
   PurchaseOrderListQuery,
   UpdatePurchaseOrderInput
 } from './purchase-order'
+import type { AppSettings, SettingsError, ThemePreference, UpdateSettingsInput } from './settings'
 
 /**
  * Every IPC channel name lives here so Main, Preload and Renderer cannot
@@ -83,6 +84,10 @@ export const IPC = {
     create: 'credits:create',
     update: 'credits:update',
     delete: 'credits:delete'
+  },
+  settings: {
+    get: 'settings:get',
+    update: 'settings:update'
   }
 } as const
 
@@ -134,12 +139,20 @@ export type CreditsApi = {
   delete: (id: number) => Promise<ApiResult<{ id: number }, CreditError>>
 }
 
+export type SettingsApi = {
+  /** Resolved before the renderer loads; avoids a flash without changing native chrome. */
+  initialTheme: ThemePreference
+  get: () => Promise<ApiResult<AppSettings, SettingsError>>
+  update: (input: UpdateSettingsInput) => Promise<ApiResult<AppSettings, SettingsError>>
+}
+
 export type Api = {
   companies: CompaniesApi
   boxModels: BoxModelsApi
   purchaseOrders: PurchaseOrdersApi
   challans: ChallansApi
   credits: CreditsApi
+  settings: SettingsApi
 }
 
 // A list result is also part of the public contract; re-exporting keeps the

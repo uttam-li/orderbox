@@ -16,6 +16,7 @@ import { DashboardPage } from './features/dashboard/dashboard-page'
 import { PurchaseOrderDetailPage } from './features/purchase-order/purchase-order-detail-page'
 import { PurchaseOrderFormPage } from './features/purchase-order/purchase-order-form-page'
 import { PurchaseOrderListPage } from './features/purchase-order/purchase-order-list-page'
+import { SettingsPage } from './features/settings/settings-page'
 
 /**
  * Hash routing, because packaged builds load from file:// where history-API
@@ -50,7 +51,8 @@ export const router = createHashRouter([
       { path: 'credit', element: <CreditListPage /> },
       { path: 'credit/new', element: <CreditFormPage mode="create" /> },
       { path: 'credit/:creditId', element: <CreditDetailPage /> },
-      { path: 'credit/:creditId/edit', element: <CreditFormPage mode="edit" /> }
+      { path: 'credit/:creditId/edit', element: <CreditFormPage mode="edit" /> },
+      { path: 'settings', element: <SettingsPage /> }
     ]
   },
   { path: '*', element: <Navigate to="/dashboard" replace /> }

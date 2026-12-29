@@ -1,10 +1,13 @@
 import { mkdirSync } from 'node:fs'
-import { app, BrowserWindow, dialog } from 'electron'
+import { app, BrowserWindow, dialog, nativeTheme } from 'electron'
+import { DEFAULT_THEME_PREFERENCE, type ThemePreference } from '@shared/settings'
 import { initializeDatabase, type InitializedDatabase } from './db/lifecycle'
 import { migrations } from './db/migrations'
 import { computeUserDataDir } from './db/paths'
 import { registerIpc } from './ipc'
+import { createSettingsModule, type SettingsModule } from './modules/settings/settings-module'
 import { buildRecoveryNotice } from './recovery-notice'
+import { windowBackgroundColor } from './settings-theme'
 import { createMainWindow } from './window'
 
 /**
@@ -31,6 +34,7 @@ if (!hasSingleInstanceLock) {
 }
 
 let database: InitializedDatabase | undefined
+let settings: SettingsModule | undefined
 
 async function showRecoveryNotice(database: InitializedDatabase): Promise<void> {
   const notice = buildRecoveryNotice(database)
@@ -61,11 +65,37 @@ async function bootstrap(): Promise<void> {
     )
   }
 
-  registerIpc(database.db)
+  settings = createSettingsModule(database.db)
+  let initialTheme: ThemePreference = DEFAULT_THEME_PREFERENCE
+  try {
+    initialTheme = settings.get().theme
+  } catch (error) {
+    console.warn('[settings] Could not read the theme preference; using System.', error)
+  }
+
+  // Native title/menu chrome is deliberately left on Electron's default
+  // appearance; only the renderer's canvas follows the saved preference.
+  registerIpc(database.db, { settings })
   if (database.recoveredFromCorruption) {
     await showRecoveryNotice(database)
   }
-  createMainWindow()
+  openMainWindow(initialTheme)
+}
+
+function openMainWindow(theme?: ThemePreference): void {
+  let preference = theme
+  if (preference === undefined) {
+    try {
+      preference = settings?.get().theme ?? DEFAULT_THEME_PREFERENCE
+    } catch (error) {
+      console.warn('[settings] Could not read the theme preference; using System.', error)
+      preference = DEFAULT_THEME_PREFERENCE
+    }
+  }
+  createMainWindow({
+    theme: preference,
+    backgroundColor: windowBackgroundColor(preference, nativeTheme.shouldUseDarkColors)
+  })
 }
 
 app.on('second-instance', () => {
@@ -81,6 +111,7 @@ app.on('second-instance', () => {
 app.on('before-quit', () => {
   database?.close()
   database = undefined
+  settings = undefined
 })
 
 void app.whenReady().then(async () => {
@@ -100,7 +131,7 @@ void app.whenReady().then(async () => {
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
-      createMainWindow()
+      openMainWindow()
     }
   })
 })

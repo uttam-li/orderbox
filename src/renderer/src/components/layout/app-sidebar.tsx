@@ -14,7 +14,9 @@ export type SidebarItem = {
 
 export type AppSidebarProps = {
   items: SidebarItem[]
-  activeKey?: string
+  /** Utility destinations pinned below the scrollable primary navigation. */
+  footerItems?: SidebarItem[]
+  activeKey?: string | undefined
   onSelect?: (key: string) => void
   collapsed?: boolean
   onCollapsedChange?: (collapsed: boolean) => void
@@ -23,13 +25,57 @@ export type AppSidebarProps = {
   className?: string
 }
 
+type SidebarNavItemProps = {
+  item: SidebarItem
+  active: boolean
+  collapsed: boolean
+  onSelect: ((key: string) => void) | undefined
+}
+
+function SidebarNavItem({ item, active, collapsed, onSelect }: SidebarNavItemProps) {
+  const Icon = item.icon
+
+  return (
+    <button
+      type="button"
+      title={collapsed ? item.label : undefined}
+      aria-current={active ? 'page' : undefined}
+      onClick={() => onSelect?.(item.key)}
+      className={cn(
+        'group flex h-9 shrink-0 items-center gap-3 rounded-md text-[13.5px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-foreground/25',
+        collapsed ? 'w-9 justify-center' : 'w-full px-2.5',
+        active
+          ? 'bg-secondary text-foreground'
+          : 'text-body hover:bg-secondary/70 hover:text-foreground'
+      )}
+    >
+      <Icon
+        aria-hidden="true"
+        className={cn(
+          'size-4 shrink-0 transition-colors',
+          active ? 'text-foreground' : 'text-muted-foreground group-hover:text-foreground'
+        )}
+      />
+      {collapsed ? (
+        <span className="sr-only">{item.label}</span>
+      ) : (
+        <span className="truncate">{item.label}</span>
+      )}
+    </button>
+  )
+}
+
 /**
  * Presentational application sidebar. It knows nothing about routing: the
  * shell passes the items, the active key and the selection handler, so the
  * same component serves Storybook, tests and the real renderer.
+ *
+ * Primary destinations scroll in the middle; footer destinations stay pinned
+ * to the bottom edge in expanded, collapsed and compact-drawer layouts.
  */
 function AppSidebar({
   items,
+  footerItems = [],
   activeKey,
   onSelect,
   collapsed = false,
@@ -83,41 +129,37 @@ function AppSidebar({
           collapsed ? 'px-3.5' : 'px-3'
         )}
       >
-        {items.map((item) => {
-          const isActive = item.key === activeKey
-          const Icon = item.icon
-
-          return (
-            <button
-              key={item.key}
-              type="button"
-              title={collapsed ? item.label : undefined}
-              aria-current={isActive ? 'page' : undefined}
-              onClick={() => onSelect?.(item.key)}
-              className={cn(
-                'group flex h-9 shrink-0 items-center gap-3 rounded-md text-[13.5px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-foreground/25',
-                collapsed ? 'w-9 justify-center' : 'w-full px-2.5',
-                isActive
-                  ? 'bg-secondary text-foreground'
-                  : 'text-body hover:bg-secondary/70 hover:text-foreground'
-              )}
-            >
-              <Icon
-                aria-hidden="true"
-                className={cn(
-                  'size-4 shrink-0 transition-colors',
-                  isActive ? 'text-foreground' : 'text-muted-foreground group-hover:text-foreground'
-                )}
-              />
-              {collapsed ? (
-                <span className="sr-only">{item.label}</span>
-              ) : (
-                <span className="truncate">{item.label}</span>
-              )}
-            </button>
-          )
-        })}
+        {items.map((item) => (
+          <SidebarNavItem
+            key={item.key}
+            item={item}
+            active={item.key === activeKey}
+            collapsed={collapsed}
+            onSelect={onSelect}
+          />
+        ))}
       </nav>
+
+      {footerItems.length > 0 && (
+        <nav
+          aria-label="Application"
+          data-slot="app-sidebar-footer"
+          className={cn(
+            'flex shrink-0 flex-col gap-1 border-t border-hairline-soft py-3',
+            collapsed ? 'px-3.5' : 'px-3'
+          )}
+        >
+          {footerItems.map((item) => (
+            <SidebarNavItem
+              key={item.key}
+              item={item}
+              active={item.key === activeKey}
+              collapsed={collapsed}
+              onSelect={onSelect}
+            />
+          ))}
+        </nav>
+      )}
     </aside>
   )
 }

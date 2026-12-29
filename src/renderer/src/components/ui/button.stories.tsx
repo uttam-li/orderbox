@@ -32,6 +32,26 @@ export const Ghost: Story = {
   args: { variant: 'ghost' }
 }
 
+export const Destructive: Story = {
+  args: { variant: 'destructive', children: 'Delete company' },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Delete company' }))
+    await expect(args.onClick).toHaveBeenCalledOnce()
+  }
+}
+
+export const Secondary: Story = {
+  args: { variant: 'secondary' }
+}
+
+export const Link: Story = {
+  args: { variant: 'link', children: 'Open documentation' },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Open documentation' }))
+    await expect(args.onClick).toHaveBeenCalledOnce()
+  }
+}
+
 export const Disabled: Story = {
   args: { disabled: true },
   play: async ({ canvas }) => {

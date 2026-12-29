@@ -202,7 +202,7 @@ function CompanyDetailView({
             ref={dialogRef}
             aria-labelledby="delete-company-title"
             aria-describedby="delete-company-description"
-            className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-md border border-border bg-card p-0 text-foreground shadow-xl backdrop:bg-ink/30"
+            className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-md border border-border bg-card p-0 text-foreground shadow-xl backdrop:bg-scrim/40"
             onCancel={(event) => {
               event.preventDefault()
               closeDelete()

@@ -1,5 +1,13 @@
 import { Outlet, useLocation, useNavigate } from 'react-router'
-import { Box, Building2, ClipboardList, IndianRupee, LayoutDashboard, Truck } from 'lucide-react'
+import {
+  Box,
+  Building2,
+  ClipboardList,
+  IndianRupee,
+  LayoutDashboard,
+  Settings,
+  Truck
+} from 'lucide-react'
 import type { SidebarItem } from './app-sidebar'
 import { AppShell } from './app-shell'
 
@@ -14,21 +22,34 @@ const NAV_ITEMS: NavItem[] = [
   { key: 'credit', label: 'Credit', icon: IndianRupee, to: '/credit' }
 ]
 
+const SETTINGS_NAV_ITEMS: NavItem[] = [
+  { key: 'settings', label: 'Settings', icon: Settings, to: '/settings' }
+]
+
+const ALL_NAV_ITEMS = [...NAV_ITEMS, ...SETTINGS_NAV_ITEMS]
+
 /** Layout route: owns navigation wiring; the shell owns its own chrome state. */
 function ShellLayout() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  const activeKey = NAV_ITEMS.find((item) => pathname.startsWith(item.to))?.key ?? 'dashboard'
+  const activeKey = ALL_NAV_ITEMS.find(
+    (item) => pathname === item.to || pathname.startsWith(`${item.to}/`)
+  )?.key
 
   const handleSelect = (key: string): void => {
-    const target = NAV_ITEMS.find((item) => item.key === key)
+    const target = ALL_NAV_ITEMS.find((item) => item.key === key)
     if (target) {
       void navigate(target.to)
     }
   }
 
   return (
-    <AppShell items={NAV_ITEMS} activeKey={activeKey} onSelect={handleSelect}>
+    <AppShell
+      items={NAV_ITEMS}
+      footerItems={SETTINGS_NAV_ITEMS}
+      activeKey={activeKey}
+      onSelect={handleSelect}
+    >
       <Outlet />
     </AppShell>
   )
