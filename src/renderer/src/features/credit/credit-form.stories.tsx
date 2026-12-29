@@ -1,12 +1,17 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, waitFor } from 'storybook/test'
+import type { CompanyOption } from '@shared/company'
 import { CreditForm } from './credit-form'
-import { SAMPLE_CREDIT_COMPANIES } from './sample-companies'
+
+const companies: CompanyOption[] = [
+  { id: 1, name: 'Northwind Packaging' },
+  { id: 2, name: 'Acme Packers' }
+]
 
 const meta = {
   component: CreditForm,
   args: {
-    companies: SAMPLE_CREDIT_COMPANIES,
+    companies,
     onSubmit: fn()
   },
   decorators: [
@@ -57,9 +62,9 @@ export const ValidationErrors: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Save credit' }))
 
-    await expect(await canvas.findByText('Select a company')).toBeVisible()
-    await expect(await canvas.findByText('Select the credit date')).toBeVisible()
-    await expect(await canvas.findByText('Amount is required')).toBeVisible()
+    await expect(await canvas.findByText('Select a company.')).toBeVisible()
+    await expect(await canvas.findByText('Enter a real date in YYYY-MM-DD format.')).toBeVisible()
+    await expect(await canvas.findByText('Amount is required.')).toBeVisible()
   }
 }
 
@@ -68,14 +73,44 @@ export const InvalidValues: Story = {
     defaultValues: {
       companyId: '1',
       creditDate: '2026-02-30',
-      amount: '0'
+      amount: '0',
+      referenceNumber: 'x'.repeat(121),
+      notes: 'x'.repeat(2001)
     }
   },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Save credit' }))
 
-    await expect(await canvas.findByText('Enter a valid date')).toBeVisible()
-    await expect(await canvas.findByText('Amount must be greater than zero')).toBeVisible()
+    await expect(
+      await canvas.findByText('Enter an amount greater than zero with up to two decimal places.')
+    ).toBeVisible()
+    await expect(await canvas.findByText('Enter a real date in YYYY-MM-DD format.')).toBeVisible()
+    await expect(
+      await canvas.findByText('Keep the reference number under 120 characters.')
+    ).toBeVisible()
+    await expect(await canvas.findByText('Keep notes under 2000 characters.')).toBeVisible()
+  }
+}
+
+export const ServerFieldErrors: Story = {
+  args: {
+    defaultValues: {
+      companyId: '1',
+      creditDate: '2026-12-15',
+      amount: '12500.50'
+    },
+    fieldErrors: {
+      companyId: 'Select an existing company.',
+      amount: 'Enter an amount greater than zero with up to two decimal places.'
+    },
+    formError: 'Check the highlighted fields.'
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText('Select an existing company.')).toBeVisible()
+    await expect(
+      await canvas.findByText('Enter an amount greater than zero with up to two decimal places.')
+    ).toBeVisible()
+    await expect(canvas.getByRole('alert')).toHaveTextContent('Check the highlighted fields.')
   }
 }
 
@@ -101,5 +136,15 @@ export const Submit: Story = {
         notes: 'Received at office.'
       })
     )
+  }
+}
+
+export const Cancelled: Story = {
+  args: {
+    onCancel: fn()
+  },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Cancel' }))
+    await expect(args.onCancel).toHaveBeenCalledOnce()
   }
 }

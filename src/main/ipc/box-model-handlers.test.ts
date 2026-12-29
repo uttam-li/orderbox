@@ -53,6 +53,10 @@ describe('box model IPC handlers', () => {
     expect(created.ok).toBe(true)
     if (!created.ok) throw new Error('expected create success')
 
+    expect(handlers.options()).toEqual({
+      ok: true,
+      data: [{ id: created.data.id, companyId: 1, modelName: 'Carton 400 × 300 × 200' }]
+    })
     expect(handlers.get(created.data.id)).toEqual({ ok: true, data: created.data })
     expect(handlers.list({})).toMatchObject({
       ok: true,
@@ -125,6 +129,9 @@ describe('box model IPC handlers', () => {
     const failure = new Error('SQLITE secret detail and path')
     const broken: BoxModelModule = {
       list() {
+        throw failure
+      },
+      options() {
         throw failure
       },
       get() {

@@ -24,7 +24,17 @@ export function registerBoxModelIpc(db: AppDatabase): void {
     })
   }
 
+  const handleNoInput = (channel: string, run: () => ApiResult<unknown>): void => {
+    ipcMain.handle(channel, (event, ...args: unknown[]) => {
+      if (!isTrustedIpcSender(event) || args.length !== 0) {
+        return REJECTED
+      }
+      return run()
+    })
+  }
+
   handle(IPC.boxModels.list, handlers.list)
+  handleNoInput(IPC.boxModels.options, handlers.options)
   handle(IPC.boxModels.get, handlers.get)
   handle(IPC.boxModels.create, handlers.create)
   handle(IPC.boxModels.update, handlers.update)

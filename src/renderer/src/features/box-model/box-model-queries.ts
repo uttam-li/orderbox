@@ -3,6 +3,7 @@ import type {
   BoxModelDetail,
   BoxModelListPage,
   BoxModelListQuery,
+  BoxModelOption,
   CreateBoxModelInput,
   UpdateBoxModelInput
 } from '@shared/box-model'
@@ -13,6 +14,7 @@ export const boxModelKeys = {
   all: ['box-models'] as const,
   lists: () => [...boxModelKeys.all, 'list'] as const,
   list: (query: BoxModelListQuery) => [...boxModelKeys.lists(), query] as const,
+  options: () => [...boxModelKeys.all, 'options'] as const,
   details: () => [...boxModelKeys.all, 'detail'] as const,
   detail: (id: number) => [...boxModelKeys.details(), id] as const
 }
@@ -22,6 +24,15 @@ export function useBoxModelList(query: BoxModelListQuery) {
     queryKey: boxModelKeys.list(query),
     queryFn: () => boxModelApi.list(query),
     placeholderData: (previous) => previous,
+    retry: false
+  })
+}
+
+export function useBoxModelOptions(enabled = true) {
+  return useQuery<BoxModelOption[]>({
+    queryKey: boxModelKeys.options(),
+    queryFn: () => boxModelApi.options(),
+    enabled,
     retry: false
   })
 }
@@ -42,6 +53,7 @@ export function useCreateBoxModel() {
     onSuccess: (model) => {
       queryClient.setQueryData(boxModelKeys.detail(model.id), model)
       void queryClient.invalidateQueries({ queryKey: boxModelKeys.lists() })
+      void queryClient.invalidateQueries({ queryKey: boxModelKeys.options() })
       // A company with models can no longer be deleted.
       void queryClient.invalidateQueries({ queryKey: companyKeys.details() })
     }
@@ -55,6 +67,7 @@ export function useUpdateBoxModel() {
     onSuccess: (model) => {
       queryClient.setQueryData(boxModelKeys.detail(model.id), model)
       void queryClient.invalidateQueries({ queryKey: boxModelKeys.lists() })
+      void queryClient.invalidateQueries({ queryKey: boxModelKeys.options() })
     }
   })
 }
@@ -66,6 +79,7 @@ export function useDeleteBoxModel() {
     onSuccess: ({ id }) => {
       queryClient.removeQueries({ queryKey: boxModelKeys.detail(id) })
       void queryClient.invalidateQueries({ queryKey: boxModelKeys.lists() })
+      void queryClient.invalidateQueries({ queryKey: boxModelKeys.options() })
       void queryClient.invalidateQueries({ queryKey: companyKeys.details() })
     }
   })

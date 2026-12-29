@@ -32,6 +32,9 @@ export function createBoxModelHandlers(boxModels: BoxModelModule, logger: Logger
     list(input: unknown) {
       return run('list', logger, () => boxModels.list(input))
     },
+    options() {
+      return run('options', logger, () => boxModels.options())
+    },
     get(input: unknown) {
       return run('get', logger, () => boxModels.get(input))
     },

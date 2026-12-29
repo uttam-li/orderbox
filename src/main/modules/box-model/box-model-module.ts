@@ -2,6 +2,7 @@ import type {
   BoxModelDetail,
   BoxModelFluteType,
   BoxModelListPage,
+  BoxModelOption,
   BoxModelSpec,
   BoxModelSummary
 } from '@shared/box-model'
@@ -61,6 +62,12 @@ interface BoxModelSummaryRow {
   ups: number
   box_rate_paise: string
   updated_at: string
+}
+
+interface BoxModelOptionRow {
+  id: number
+  company_id: number
+  model_name: string
 }
 
 const SUMMARY_SELECT = `
@@ -270,6 +277,12 @@ export type BoxModelModule = ReturnType<typeof createBoxModelModule>
 export function createBoxModelModule(db: AppDatabase) {
   const getDetailRow = db.prepare(`${DETAIL_SELECT} WHERE m.id = ?`)
   const companyExists = db.prepare('SELECT 1 AS present FROM companies WHERE id = ?')
+  const listOptions = db.prepare(`
+    SELECT m.id, m.company_id, m.model_name
+    FROM models m
+    JOIN companies c ON c.id = m.company_id
+    ORDER BY c.name_normalized, m.model_name_normalized, m.id
+  `)
 
   const listAll = db.prepare(`${SUMMARY_SELECT} ${LIST_ORDER} LIMIT ? OFFSET ?`)
   const listMatching = db.prepare(
@@ -498,6 +511,15 @@ export function createBoxModelModule(db: AppDatabase) {
   return {
     list(input: unknown): BoxModelListPage {
       return listTransaction(parseListQuery(input))
+    },
+
+    options(): BoxModelOption[] {
+      const rows = listOptions.all() as BoxModelOptionRow[]
+      return rows.map((row) => ({
+        id: row.id,
+        companyId: row.company_id,
+        modelName: row.model_name
+      }))
     },
 
     get(input: unknown): BoxModelDetail {

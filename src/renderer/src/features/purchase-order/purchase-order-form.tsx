@@ -1,4 +1,8 @@
+import { useEffect } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
+import type { BoxModelOption } from '@shared/box-model'
+import type { CompanyOption } from '@shared/company'
+import { PURCHASE_ORDER_FIELD_MESSAGES, type PurchaseOrderField } from '@shared/purchase-order'
 import { Button } from '@renderer/components/ui/button'
 import { Card, CardContent } from '@renderer/components/ui/card'
 import { DatePicker } from '@renderer/components/ui/date-picker'
@@ -6,59 +10,38 @@ import { Field } from '@renderer/components/ui/field'
 import { FormSection } from '@renderer/components/ui/form-section'
 import { Input } from '@renderer/components/ui/input'
 import { Select } from '@renderer/components/ui/select'
-import { parseIsoDate } from '@renderer/lib/date'
-import { isBlank, isPositiveInteger } from '@renderer/lib/validation'
+import { isBlank } from '@renderer/lib/validation'
 import { cn } from '@renderer/lib/utils'
+import {
+  EMPTY_PURCHASE_ORDER_FORM_VALUES,
+  validateBoxOrder,
+  validatePurchaseOrderDate,
+  validatePurchaseOrderNumber,
+  type PurchaseOrderFormValues
+} from './purchase-order-form-values'
 
-export type PurchaseOrderCompanyOption = {
-  id: string
-  label: string
-}
-
-export type PurchaseOrderModelOption = {
-  id: string
-  companyId: string
-  label: string
-}
-
-export type PurchaseOrderFormValues = {
-  poNumber: string
-  poDate: string
-  companyId: string
-  modelId: string
-  boxOrder: string
-}
+export type { PurchaseOrderFormValues } from './purchase-order-form-values'
 
 export type PurchaseOrderFormProps = {
-  companies: PurchaseOrderCompanyOption[]
-  models: PurchaseOrderModelOption[]
+  companies: CompanyOption[]
+  models: BoxModelOption[]
   defaultValues?: Partial<PurchaseOrderFormValues>
   onSubmit: (values: PurchaseOrderFormValues) => void | Promise<void>
   submitLabel?: string
   className?: string
+  fieldErrors?: Partial<Record<PurchaseOrderField, string>>
+  formError?: string | null
+  onCancel?: () => void
+  cancelLabel?: string
 }
 
-const EMPTY_VALUES: PurchaseOrderFormValues = {
-  poNumber: '',
-  poDate: '',
-  companyId: '',
-  modelId: '',
-  boxOrder: ''
-}
-
-function validatePoNumber(value: string): true | string {
-  if (isBlank(value)) {
-    return 'Purchase order number is required'
-  }
-  return isPositiveInteger(value) || 'Enter a whole number greater than zero'
-}
-
-function validateBoxOrder(value: string): true | string {
-  if (isBlank(value)) {
-    return 'Box order is required'
-  }
-  return isPositiveInteger(value) || 'Enter a whole number greater than zero'
-}
+const PURCHASE_ORDER_FIELDS: PurchaseOrderField[] = [
+  'poNumber',
+  'poDate',
+  'companyId',
+  'modelId',
+  'boxOrder'
+]
 
 /**
  * Purchase Order form for one Company's order of a Box Model. It owns form
@@ -72,21 +55,37 @@ function PurchaseOrderForm({
   defaultValues,
   onSubmit,
   submitLabel = 'Save purchase order',
-  className
+  className,
+  fieldErrors,
+  formError,
+  onCancel,
+  cancelLabel = 'Cancel'
 }: PurchaseOrderFormProps) {
   const {
     register,
     handleSubmit,
     control,
+    setError,
     setValue,
     clearErrors,
     formState: { errors, isSubmitting }
   } = useForm<PurchaseOrderFormValues>({
-    defaultValues: { ...EMPTY_VALUES, ...defaultValues }
+    defaultValues: { ...EMPTY_PURCHASE_ORDER_FORM_VALUES, ...defaultValues }
   })
 
   const companyId = useWatch({ control, name: 'companyId' })
-  const availableModels = models.filter((model) => model.companyId === companyId)
+  const availableModels = models.filter((model) => String(model.companyId) === companyId)
+
+  useEffect(() => {
+    for (const field of PURCHASE_ORDER_FIELDS) {
+      const message = fieldErrors?.[field]
+      if (message) {
+        setError(field, { type: 'server', message })
+      } else {
+        clearErrors(field)
+      }
+    }
+  }, [fieldErrors, setError, clearErrors])
 
   const submit = handleSubmit((values) => {
     const trimmed: PurchaseOrderFormValues = {
@@ -126,7 +125,7 @@ function PurchaseOrderForm({
                   aria-invalid={errors.poNumber ? true : undefined}
                   aria-describedby={errors.poNumber ? 'purchase-order-number-error' : undefined}
                   aria-required="true"
-                  {...register('poNumber', { validate: validatePoNumber })}
+                  {...register('poNumber', { validate: validatePurchaseOrderNumber })}
                 />
               </Field>
 
@@ -139,14 +138,7 @@ function PurchaseOrderForm({
                 <Controller
                   control={control}
                   name="poDate"
-                  rules={{
-                    validate: (value) => {
-                      if (isBlank(value)) {
-                        return 'Select the purchase order date'
-                      }
-                      return parseIsoDate(value) !== undefined || 'Enter a valid date'
-                    }
-                  }}
+                  rules={{ validate: validatePurchaseOrderDate }}
                   render={({ field, fieldState }) => (
                     <DatePicker
                       id="purchase-order-date"
@@ -173,7 +165,7 @@ function PurchaseOrderForm({
                   control={control}
                   name="companyId"
                   rules={{
-                    validate: (value) => value.trim() !== '' || 'Select a company'
+                    validate: (value) => !isBlank(value) || PURCHASE_ORDER_FIELD_MESSAGES.companyId
                   }}
                   render={({ field, fieldState }) => (
                     <Select
@@ -192,8 +184,8 @@ function PurchaseOrderForm({
                     >
                       <option value="">Select company...</option>
                       {companies.map((company) => (
-                        <option key={company.id} value={company.id}>
-                          {company.label}
+                        <option key={company.id} value={String(company.id)}>
+                          {company.name}
                         </option>
                       ))}
                     </Select>
@@ -213,13 +205,15 @@ function PurchaseOrderForm({
                   rules={{
                     validate: (value, formValues) => {
                       if (isBlank(value)) {
-                        return 'Select a box model'
+                        return PURCHASE_ORDER_FIELD_MESSAGES.modelId
                       }
-                      const selectedModel = models.find((model) => model.id === value.trim())
+                      const selectedModel = models.find(
+                        (model) => String(model.id) === value.trim()
+                      )
                       return (
                         (selectedModel !== undefined &&
-                          selectedModel.companyId === formValues.companyId.trim()) ||
-                        'Select a box model for this company'
+                          String(selectedModel.companyId) === formValues.companyId.trim()) ||
+                        PURCHASE_ORDER_FIELD_MESSAGES.modelCompanyMismatch
                       )
                     }
                   }}
@@ -236,8 +230,8 @@ function PurchaseOrderForm({
                         {companyId ? 'Select box model...' : 'Select company first'}
                       </option>
                       {availableModels.map((model) => (
-                        <option key={model.id} value={model.id}>
-                          {model.label}
+                        <option key={model.id} value={String(model.id)}>
+                          {model.modelName}
                         </option>
                       ))}
                     </Select>
@@ -265,9 +259,23 @@ function PurchaseOrderForm({
             </div>
           </FormSection>
 
-          <div className="flex items-center justify-end gap-2 border-t border-hairline-soft pt-4">
+          {formError && (
+            <p
+              role="alert"
+              className="rounded-md border border-destructive/25 bg-destructive/5 px-3 py-2 text-[13px] text-destructive"
+            >
+              {formError}
+            </p>
+          )}
+
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-hairline-soft pt-4">
+            {onCancel && (
+              <Button type="button" variant="ghost" onClick={onCancel} disabled={isSubmitting}>
+                {cancelLabel}
+              </Button>
+            )}
             <Button type="submit" disabled={isSubmitting}>
-              {submitLabel}
+              {isSubmitting ? 'Saving…' : submitLabel}
             </Button>
           </div>
         </CardContent>

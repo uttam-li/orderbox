@@ -36,6 +36,12 @@ export type BoxModelDetail = BoxModelSpec & {
   capabilities: BoxModelCapabilities
 }
 
+export type BoxModelOption = {
+  id: number
+  companyId: number
+  modelName: string
+}
+
 export type BoxModelSummary = {
   id: number
   companyId: number

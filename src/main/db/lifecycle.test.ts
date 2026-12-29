@@ -47,7 +47,7 @@ describe('initializeDatabase', () => {
     initialized = await initializeDatabase(userDataDir, migrations)
 
     expect(existsSync(initialized.paths.databaseFile)).toBe(true)
-    expect(currentVersion(initialized.db)).toBe(1)
+    expect(currentVersion(initialized.db)).toBe(migrations.length)
     const tables = initialized.db
       .prepare("SELECT name FROM sqlite_schema WHERE type = 'table'")
       .all() as Array<{ name: string }>
@@ -110,7 +110,7 @@ describe('initializeDatabase', () => {
 
     expect(initialized.recoveredFromCorruption).toBe(true)
     expect(initialized.restoredBackupFile).toBeUndefined()
-    expect(currentVersion(initialized.db)).toBe(1)
+    expect(currentVersion(initialized.db)).toBe(migrations.length)
     expect(initialized.db.prepare('SELECT COUNT(*) AS n FROM settings').get()).toEqual({ n: 0 })
     expect(listPreMigrationBackups(initialized.paths)).toEqual([])
 

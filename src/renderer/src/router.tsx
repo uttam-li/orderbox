@@ -3,19 +3,19 @@ import { ShellLayout } from './components/layout/shell-layout'
 import { BoxModelDetailPage } from './features/box-model/box-model-detail-page'
 import { BoxModelFormPage } from './features/box-model/box-model-form-page'
 import { BoxModelListPage } from './features/box-model/box-model-list-page'
-import { ChallanPage } from './features/challan/challan-page'
-import { SAMPLE_CHALLAN_COMPANIES } from './features/challan/sample-companies'
+import { ChallanDetailPage } from './features/challan/challan-detail-page'
+import { ChallanFormPage } from './features/challan/challan-form-page'
+import { ChallanListPage } from './features/challan/challan-list-page'
 import { CompanyDetailPage } from './features/company/company-detail-page'
 import { CompanyFormPage } from './features/company/company-form-page'
 import { CompanyListPage } from './features/company/company-list-page'
-import { CreditPage } from './features/credit/credit-page'
-import { SAMPLE_CREDIT_COMPANIES } from './features/credit/sample-companies'
+import { CreditDetailPage } from './features/credit/credit-detail-page'
+import { CreditFormPage } from './features/credit/credit-form-page'
+import { CreditListPage } from './features/credit/credit-list-page'
 import { DashboardPage } from './features/dashboard/dashboard-page'
-import { PurchaseOrderPage } from './features/purchase-order/purchase-order-page'
-import {
-  SAMPLE_PURCHASE_ORDER_COMPANIES,
-  SAMPLE_PURCHASE_ORDER_MODELS
-} from './features/purchase-order/sample-order-options'
+import { PurchaseOrderDetailPage } from './features/purchase-order/purchase-order-detail-page'
+import { PurchaseOrderFormPage } from './features/purchase-order/purchase-order-form-page'
+import { PurchaseOrderListPage } from './features/purchase-order/purchase-order-list-page'
 
 /**
  * Hash routing, because packaged builds load from file:// where history-API
@@ -36,17 +36,21 @@ export const router = createHashRouter([
       { path: 'box-model/new', element: <BoxModelFormPage mode="create" /> },
       { path: 'box-model/:boxModelId', element: <BoxModelDetailPage /> },
       { path: 'box-model/:boxModelId/edit', element: <BoxModelFormPage mode="edit" /> },
+      { path: 'purchase-order', element: <PurchaseOrderListPage /> },
+      { path: 'purchase-order/new', element: <PurchaseOrderFormPage mode="create" /> },
+      { path: 'purchase-order/:purchaseOrderId', element: <PurchaseOrderDetailPage /> },
       {
-        path: 'purchase-order',
-        element: (
-          <PurchaseOrderPage
-            companies={SAMPLE_PURCHASE_ORDER_COMPANIES}
-            models={SAMPLE_PURCHASE_ORDER_MODELS}
-          />
-        )
+        path: 'purchase-order/:purchaseOrderId/edit',
+        element: <PurchaseOrderFormPage mode="edit" />
       },
-      { path: 'challan', element: <ChallanPage companies={SAMPLE_CHALLAN_COMPANIES} /> },
-      { path: 'credit', element: <CreditPage companies={SAMPLE_CREDIT_COMPANIES} /> }
+      { path: 'challan', element: <ChallanListPage /> },
+      { path: 'challan/new', element: <ChallanFormPage mode="create" /> },
+      { path: 'challan/:challanId', element: <ChallanDetailPage /> },
+      { path: 'challan/:challanId/edit', element: <ChallanFormPage mode="edit" /> },
+      { path: 'credit', element: <CreditListPage /> },
+      { path: 'credit/new', element: <CreditFormPage mode="create" /> },
+      { path: 'credit/:creditId', element: <CreditDetailPage /> },
+      { path: 'credit/:creditId/edit', element: <CreditFormPage mode="edit" /> }
     ]
   },
   { path: '*', element: <Navigate to="/dashboard" replace /> }

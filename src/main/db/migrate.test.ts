@@ -95,8 +95,9 @@ describe('validateMigrations', () => {
 })
 
 describe('shipped migrations', () => {
-  it('start at version 1 with the business baseline', () => {
-    expect(migrations).toHaveLength(1)
+  it('start at version 1 with the business baseline and stay contiguous', () => {
+    expect(migrations).toHaveLength(2)
     expect(migrations[0]).toMatchObject({ version: 1, name: '001-create-business-schema.sql' })
+    expect(migrations[1]).toMatchObject({ version: 2, name: '002-credits-amount-paise.sql' })
   })
 })

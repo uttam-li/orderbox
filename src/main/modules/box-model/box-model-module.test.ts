@@ -505,6 +505,18 @@ describe('box model module', () => {
       expect(second.total).toBe(4)
     })
 
+    it('lists compact options ordered by company and model name', () => {
+      const acme = boxModels.create(model({ companyId: 2, modelName: 'zeta box' }))
+      const beta = boxModels.create(model({ companyId: 1, modelName: 'Beta box' }))
+      const alpha = boxModels.create(model({ companyId: 1, modelName: 'alpha box' }))
+
+      expect(boxModels.options()).toEqual([
+        { id: acme.id, companyId: 2, modelName: 'zeta box' },
+        { id: alpha.id, companyId: 1, modelName: 'alpha box' },
+        { id: beta.id, companyId: 1, modelName: 'Beta box' }
+      ])
+    })
+
     it('returns summaries and uses documented defaults', () => {
       const created = boxModels.create(model())
       const page = boxModels.list({})

@@ -1,4 +1,7 @@
+import { useEffect } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
+import { CREDIT_FIELD_MESSAGES, type CreditField, type CreditMode } from '@shared/credit'
+import type { CompanyOption } from '@shared/company'
 import { Button } from '@renderer/components/ui/button'
 import { Card, CardContent } from '@renderer/components/ui/card'
 import { DatePicker } from '@renderer/components/ui/date-picker'
@@ -8,81 +11,85 @@ import { Input } from '@renderer/components/ui/input'
 import { RadioCardGroup } from '@renderer/components/ui/radio-group'
 import { Select } from '@renderer/components/ui/select'
 import { Textarea } from '@renderer/components/ui/textarea'
-import { parseIsoDate } from '@renderer/lib/date'
-import { isBlank, isMoneyAmount } from '@renderer/lib/validation'
+import { isBlank } from '@renderer/lib/validation'
 import { cn } from '@renderer/lib/utils'
+import {
+  EMPTY_CREDIT_FORM_VALUES,
+  validateCreditAmount,
+  validateCreditDate,
+  validateCreditMode,
+  validateCreditNotes,
+  validateCreditReferenceNumber,
+  type CreditFormValues
+} from './credit-form-values'
 
-export type CreditCompanyOption = {
-  id: string
-  label: string
-}
-
-export type CreditMode = 'bank' | 'cash'
-
-export type CreditFormValues = {
-  companyId: string
-  creditDate: string
-  amount: string
-  mode: CreditMode
-  referenceNumber: string
-  notes: string
-}
+export type { CreditFormValues } from './credit-form-values'
 
 export type CreditFormProps = {
-  companies: CreditCompanyOption[]
+  companies: CompanyOption[]
   defaultValues?: Partial<CreditFormValues>
   onSubmit: (values: CreditFormValues) => void | Promise<void>
   submitLabel?: string
   className?: string
+  fieldErrors?: Partial<Record<CreditField, string>>
+  formError?: string | null
+  onCancel?: () => void
+  cancelLabel?: string
 }
 
-const EMPTY_VALUES: CreditFormValues = {
-  companyId: '',
-  creditDate: '',
-  amount: '',
-  mode: 'bank',
-  referenceNumber: '',
-  notes: ''
-}
+const CREDIT_FIELDS: CreditField[] = [
+  'companyId',
+  'creditDate',
+  'amount',
+  'mode',
+  'referenceNumber',
+  'notes'
+]
 
-const MODE_OPTIONS = [
+const MODE_OPTIONS: Array<{ value: CreditMode; label: string }> = [
   { value: 'bank', label: 'Bank' },
   { value: 'cash', label: 'Cash' }
 ]
 
-function validateAmount(value: string): true | string {
-  if (isBlank(value)) {
-    return 'Amount is required'
-  }
-  if (!isMoneyAmount(value)) {
-    return 'Enter an amount like 1250 or 1250.50'
-  }
-  return Number(value.trim()) > 0 || 'Amount must be greater than zero'
-}
-
 /**
  * Credit form for one Company's payment. It owns form state and validation
- * only; persistence is the caller's job. Amounts travel as trimmed decimal
- * strings, matching the existing money inputs, and are converted when the
- * caller writes to the legacy credits.amount column.
+ * only; persistence is the caller's job. Amounts travel as trimmed rupee
+ * strings and are converted to canonical paise before crossing IPC.
  */
 function CreditForm({
   companies,
   defaultValues,
   onSubmit,
   submitLabel = 'Save credit',
-  className
+  className,
+  fieldErrors,
+  formError,
+  onCancel,
+  cancelLabel = 'Cancel'
 }: CreditFormProps) {
   const {
     register,
     handleSubmit,
     control,
+    setError,
+    clearErrors,
     formState: { errors, isSubmitting }
   } = useForm<CreditFormValues>({
-    defaultValues: { ...EMPTY_VALUES, ...defaultValues }
+    defaultValues: { ...EMPTY_CREDIT_FORM_VALUES, ...defaultValues }
   })
 
   const mode = useWatch({ control, name: 'mode' })
+
+  useEffect(() => {
+    for (const field of CREDIT_FIELDS) {
+      const message = fieldErrors?.[field]
+      if (message) {
+        setError(field, { type: 'server', message })
+      } else {
+        clearErrors(field)
+      }
+    }
+  }, [fieldErrors, setError, clearErrors])
 
   const submit = handleSubmit((values) => {
     const trimmed: CreditFormValues = {
@@ -117,7 +124,7 @@ function CreditForm({
                   control={control}
                   name="companyId"
                   rules={{
-                    validate: (value) => value.trim() !== '' || 'Select a company'
+                    validate: (value) => !isBlank(value) || CREDIT_FIELD_MESSAGES.companyId
                   }}
                   render={({ field, fieldState }) => (
                     <Select
@@ -130,8 +137,8 @@ function CreditForm({
                     >
                       <option value="">Select company...</option>
                       {companies.map((company) => (
-                        <option key={company.id} value={company.id}>
-                          {company.label}
+                        <option key={company.id} value={String(company.id)}>
+                          {company.name}
                         </option>
                       ))}
                     </Select>
@@ -148,14 +155,7 @@ function CreditForm({
                 <Controller
                   control={control}
                   name="creditDate"
-                  rules={{
-                    validate: (value) => {
-                      if (isBlank(value)) {
-                        return 'Select the credit date'
-                      }
-                      return parseIsoDate(value) !== undefined || 'Enter a valid date'
-                    }
-                  }}
+                  rules={{ validate: validateCreditDate }}
                   render={({ field, fieldState }) => (
                     <DatePicker
                       id="credit-date"
@@ -187,45 +187,74 @@ function CreditForm({
                     aria-invalid={errors.amount ? true : undefined}
                     aria-describedby={errors.amount ? 'credit-amount-error' : undefined}
                     aria-required="true"
-                    {...register('amount', { validate: validateAmount })}
+                    {...register('amount', { validate: validateCreditAmount })}
                   />
                 </div>
               </Field>
 
-              <Field label="Reference Number" htmlFor="credit-reference">
+              <Field
+                label="Reference Number"
+                htmlFor="credit-reference"
+                error={errors.referenceNumber?.message}
+              >
                 <Input
                   id="credit-reference"
                   className="h-8"
                   placeholder="Transaction or receipt number"
-                  {...register('referenceNumber')}
+                  aria-invalid={errors.referenceNumber ? true : undefined}
+                  aria-describedby={errors.referenceNumber ? 'credit-reference-error' : undefined}
+                  {...register('referenceNumber', { validate: validateCreditReferenceNumber })}
                 />
               </Field>
             </div>
 
-            <RadioCardGroup
-              legend="Mode"
-              options={MODE_OPTIONS}
-              selectedValue={mode}
-              inputProps={register('mode')}
-              layout="segments"
-              size="compact"
-              required
-            />
+            <div className="flex flex-col gap-1.5">
+              <RadioCardGroup
+                legend="Mode"
+                options={MODE_OPTIONS}
+                selectedValue={mode}
+                inputProps={register('mode', { validate: validateCreditMode })}
+                layout="segments"
+                size="compact"
+                required
+              />
+              {errors.mode?.message && (
+                <p id="credit-mode-error" role="alert" className="text-[12.5px] text-destructive">
+                  {errors.mode.message}
+                </p>
+              )}
+            </div>
           </FormSection>
 
           <FormSection title="Additional Details" description="Optional notes for this credit">
-            <Field label="Notes" htmlFor="credit-notes">
+            <Field label="Notes" htmlFor="credit-notes" error={errors.notes?.message}>
               <Textarea
                 id="credit-notes"
                 placeholder="Enter payment notes..."
-                {...register('notes')}
+                aria-invalid={errors.notes ? true : undefined}
+                aria-describedby={errors.notes ? 'credit-notes-error' : undefined}
+                {...register('notes', { validate: validateCreditNotes })}
               />
             </Field>
           </FormSection>
 
-          <div className="flex items-center justify-end gap-2 border-t border-hairline-soft pt-4">
+          {formError && (
+            <p
+              role="alert"
+              className="rounded-md border border-destructive/25 bg-destructive/5 px-3 py-2 text-[13px] text-destructive"
+            >
+              {formError}
+            </p>
+          )}
+
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-hairline-soft pt-4">
+            {onCancel && (
+              <Button type="button" variant="ghost" onClick={onCancel} disabled={isSubmitting}>
+                {cancelLabel}
+              </Button>
+            )}
             <Button type="submit" disabled={isSubmitting}>
-              {submitLabel}
+              {isSubmitting ? 'Saving…' : submitLabel}
             </Button>
           </div>
         </CardContent>

@@ -52,7 +52,7 @@ function addChallan(db: AppDatabase, companyId: number): void {
 
 function addCredit(db: AppDatabase, companyId: number): void {
   db.prepare(
-    "INSERT INTO credits (company_id, credit_date, amount, mode) VALUES (?, '2026-05-03', 500, 'cash')"
+    "INSERT INTO credits (company_id, credit_date, amount_paise, mode) VALUES (?, '2026-05-03', '50000', 'cash')"
   ).run(companyId)
 }
 

@@ -1,4 +1,7 @@
+import { useEffect } from 'react'
 import { Controller, useForm } from 'react-hook-form'
+import { CHALLAN_FIELD_MESSAGES, type ChallanField } from '@shared/challan'
+import type { CompanyOption } from '@shared/company'
 import { Button } from '@renderer/components/ui/button'
 import { Card, CardContent } from '@renderer/components/ui/card'
 import { DatePicker } from '@renderer/components/ui/date-picker'
@@ -7,47 +10,35 @@ import { FormSection } from '@renderer/components/ui/form-section'
 import { Input } from '@renderer/components/ui/input'
 import { Select } from '@renderer/components/ui/select'
 import { Textarea } from '@renderer/components/ui/textarea'
-import { parseIsoDate } from '@renderer/lib/date'
-import { isBlank, isPositiveInteger } from '@renderer/lib/validation'
+import { isBlank } from '@renderer/lib/validation'
 import { cn } from '@renderer/lib/utils'
+import {
+  EMPTY_CHALLAN_FORM_VALUES,
+  validateChallanDate,
+  validateChallanNotes,
+  validateChallanNumber,
+  type ChallanFormValues
+} from './challan-form-values'
 
-export type ChallanCompanyOption = {
-  id: string
-  label: string
-}
-
-export type ChallanFormValues = {
-  challanNumber: string
-  challanDate: string
-  companyId: string
-  notes: string
-}
+export type { ChallanFormValues } from './challan-form-values'
 
 export type ChallanFormProps = {
-  companies: ChallanCompanyOption[]
+  companies: CompanyOption[]
   defaultValues?: Partial<ChallanFormValues>
   onSubmit: (values: ChallanFormValues) => void | Promise<void>
   submitLabel?: string
   className?: string
+  fieldErrors?: Partial<Record<ChallanField, string>>
+  formError?: string | null
+  onCancel?: () => void
+  cancelLabel?: string
 }
 
-const EMPTY_VALUES: ChallanFormValues = {
-  challanNumber: '',
-  challanDate: '',
-  companyId: '',
-  notes: ''
-}
-
-function validateChallanNumber(value: string): true | string {
-  if (isBlank(value)) {
-    return 'Challan number is required'
-  }
-  return isPositiveInteger(value) || 'Enter a whole number greater than zero'
-}
+const CHALLAN_FIELDS: ChallanField[] = ['challanNumber', 'challanDate', 'companyId', 'notes']
 
 /**
  * Challan form for one Company's dispatch. It owns form state and validation
- * only; persistence, the snapshot and PDF path are the caller's job.
+ * only; persistence, the stock snapshot and PDF path are the caller's job.
  * Identifiers and numbers travel as trimmed strings so they map directly to
  * the challans columns.
  */
@@ -56,16 +47,33 @@ function ChallanForm({
   defaultValues,
   onSubmit,
   submitLabel = 'Save challan',
-  className
+  className,
+  fieldErrors,
+  formError,
+  onCancel,
+  cancelLabel = 'Cancel'
 }: ChallanFormProps) {
   const {
     register,
     handleSubmit,
     control,
+    setError,
+    clearErrors,
     formState: { errors, isSubmitting }
   } = useForm<ChallanFormValues>({
-    defaultValues: { ...EMPTY_VALUES, ...defaultValues }
+    defaultValues: { ...EMPTY_CHALLAN_FORM_VALUES, ...defaultValues }
   })
+
+  useEffect(() => {
+    for (const field of CHALLAN_FIELDS) {
+      const message = fieldErrors?.[field]
+      if (message) {
+        setError(field, { type: 'server', message })
+      } else {
+        clearErrors(field)
+      }
+    }
+  }, [fieldErrors, setError, clearErrors])
 
   const submit = handleSubmit((values) => {
     const trimmed: ChallanFormValues = {
@@ -117,14 +125,7 @@ function ChallanForm({
                 <Controller
                   control={control}
                   name="challanDate"
-                  rules={{
-                    validate: (value) => {
-                      if (isBlank(value)) {
-                        return 'Select the challan date'
-                      }
-                      return parseIsoDate(value) !== undefined || 'Enter a valid date'
-                    }
-                  }}
+                  rules={{ validate: validateChallanDate }}
                   render={({ field, fieldState }) => (
                     <DatePicker
                       id="challan-date"
@@ -150,7 +151,7 @@ function ChallanForm({
                 control={control}
                 name="companyId"
                 rules={{
-                  validate: (value) => value.trim() !== '' || 'Select a company'
+                  validate: (value) => !isBlank(value) || CHALLAN_FIELD_MESSAGES.companyId
                 }}
                 render={({ field, fieldState }) => (
                   <Select
@@ -162,8 +163,8 @@ function ChallanForm({
                   >
                     <option value="">Select company...</option>
                     {companies.map((company) => (
-                      <option key={company.id} value={company.id}>
-                        {company.label}
+                      <option key={company.id} value={String(company.id)}>
+                        {company.name}
                       </option>
                     ))}
                   </Select>
@@ -171,18 +172,34 @@ function ChallanForm({
               />
             </Field>
 
-            <Field label="Notes" htmlFor="challan-notes">
+            <Field label="Notes" htmlFor="challan-notes" error={errors.notes?.message}>
               <Textarea
                 id="challan-notes"
                 placeholder="Enter delivery notes..."
-                {...register('notes')}
+                aria-invalid={errors.notes ? true : undefined}
+                aria-describedby={errors.notes ? 'challan-notes-error' : undefined}
+                {...register('notes', { validate: validateChallanNotes })}
               />
             </Field>
           </FormSection>
 
-          <div className="flex items-center justify-end gap-2 border-t border-hairline-soft pt-4">
+          {formError && (
+            <p
+              role="alert"
+              className="rounded-md border border-destructive/25 bg-destructive/5 px-3 py-2 text-[13px] text-destructive"
+            >
+              {formError}
+            </p>
+          )}
+
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-hairline-soft pt-4">
+            {onCancel && (
+              <Button type="button" variant="ghost" onClick={onCancel} disabled={isSubmitting}>
+                {cancelLabel}
+              </Button>
+            )}
             <Button type="submit" disabled={isSubmitting}>
-              {submitLabel}
+              {isSubmitting ? 'Saving…' : submitLabel}
             </Button>
           </div>
         </CardContent>

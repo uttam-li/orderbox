@@ -69,16 +69,23 @@ describe('business schema (migration 001)', () => {
     )
   })
 
-  it('cascades company deletion to its models, credits and opening balance', () => {
+  it('cascades company deletion to models and opening balance, but restricts while credits exist', () => {
     const companyId = insertCompany(db, 'Cascade Co')
     insertModel(db, companyId, 'Box A')
-    db.prepare(
-      "INSERT INTO credits (company_id, credit_date, amount, mode) VALUES (?, '2026-01-01', 250.5, 'bank')"
-    ).run(companyId)
+    const credit = db
+      .prepare(
+        "INSERT INTO credits (company_id, credit_date, amount_paise, mode) VALUES (?, '2026-01-01', '25050', 'bank')"
+      )
+      .run(companyId)
     db.prepare(
       "INSERT INTO company_opening_balances (company_id, amount_paise, direction) VALUES (?, '100000', 'advance')"
     ).run(companyId)
 
+    expect(() => db.prepare('DELETE FROM companies WHERE id = ?').run(companyId)).toThrowError(
+      /FOREIGN KEY constraint failed/
+    )
+
+    db.prepare('DELETE FROM credits WHERE id = ?').run(credit.lastInsertRowid)
     db.prepare('DELETE FROM companies WHERE id = ?').run(companyId)
 
     const count = (table: string): number =>

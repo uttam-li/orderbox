@@ -1,16 +1,33 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, waitFor } from 'storybook/test'
+import type { BoxModelOption } from '@shared/box-model'
+import type { CompanyOption } from '@shared/company'
 import { PurchaseOrderForm } from './purchase-order-form'
-import {
-  SAMPLE_PURCHASE_ORDER_COMPANIES,
-  SAMPLE_PURCHASE_ORDER_MODELS
-} from './sample-order-options'
+
+const companies: CompanyOption[] = [
+  { id: 1, name: 'Northwind Packaging' },
+  { id: 2, name: 'Acme Packers' }
+]
+
+const models: BoxModelOption[] = [
+  { id: 1, companyId: 1, modelName: 'Carton 400 × 300 × 200' },
+  { id: 2, companyId: 1, modelName: 'Shipper 500 × 400 × 300' },
+  { id: 3, companyId: 2, modelName: 'Promo carton 250 × 200 × 150' }
+]
+
+const FILLED_VALUES = {
+  poNumber: '1042',
+  poDate: '2026-12-15',
+  companyId: '1',
+  modelId: '1',
+  boxOrder: '1200'
+}
 
 const meta = {
   component: PurchaseOrderForm,
   args: {
-    companies: SAMPLE_PURCHASE_ORDER_COMPANIES,
-    models: SAMPLE_PURCHASE_ORDER_MODELS,
+    companies,
+    models,
     onSubmit: fn()
   },
   decorators: [
@@ -37,13 +54,7 @@ export const Empty: Story = {
 
 export const Prefilled: Story = {
   args: {
-    defaultValues: {
-      poNumber: '1042',
-      poDate: '2026-12-15',
-      companyId: '1',
-      modelId: '1',
-      boxOrder: '1200'
-    }
+    defaultValues: FILLED_VALUES
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByLabelText('Purchase Order Number')).toHaveValue('1042')
@@ -79,11 +90,15 @@ export const ValidationErrors: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Save purchase order' }))
 
-    await expect(await canvas.findByText('Purchase order number is required')).toBeVisible()
-    await expect(await canvas.findByText('Select the purchase order date')).toBeVisible()
-    await expect(await canvas.findByText('Select a company')).toBeVisible()
-    await expect(await canvas.findByText('Select a box model')).toBeVisible()
-    await expect(await canvas.findByText('Box order is required')).toBeVisible()
+    await expect(
+      await canvas.findByText('Purchase order number must be a whole number greater than zero.')
+    ).toBeVisible()
+    await expect(await canvas.findByText('Enter a real date in YYYY-MM-DD format.')).toBeVisible()
+    await expect(await canvas.findByText('Select a company.')).toBeVisible()
+    await expect(await canvas.findByText('Select a box model.')).toBeVisible()
+    await expect(
+      await canvas.findByText('Box order must be a whole number greater than zero.')
+    ).toBeVisible()
   }
 }
 
@@ -100,11 +115,62 @@ export const InvalidValues: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Save purchase order' }))
 
-    await expect(await canvas.findByText('Enter a valid date')).toBeVisible()
-    await expect(await canvas.findByText('Select a box model for this company')).toBeVisible()
-    await expect(await canvas.findAllByText('Enter a whole number greater than zero')).toHaveLength(
-      2
+    await expect(await canvas.findByText('Enter a real date in YYYY-MM-DD format.')).toBeVisible()
+    await expect(await canvas.findByText('Select a box model for this company.')).toBeVisible()
+    await expect(
+      await canvas.findByText('Purchase order number must be a whole number greater than zero.')
+    ).toBeVisible()
+    await expect(
+      await canvas.findByText('Box order must be a whole number greater than zero.')
+    ).toBeVisible()
+  }
+}
+
+export const ServerErrors: Story = {
+  args: {
+    defaultValues: FILLED_VALUES,
+    fieldErrors: {
+      poNumber: 'A purchase order with this number already exists.',
+      modelId: 'Select an existing box model.'
+    },
+    formError: 'The purchase order could not be saved. Check the highlighted fields.'
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByText('A purchase order with this number already exists.')
+    ).toBeVisible()
+    await expect(canvas.getByText('Select an existing box model.')).toBeVisible()
+    await expect(await canvas.findByRole('alert')).toHaveTextContent(
+      'The purchase order could not be saved. Check the highlighted fields.'
     )
+  }
+}
+
+export const EditingWithCancel: Story = {
+  args: {
+    defaultValues: FILLED_VALUES,
+    submitLabel: 'Save changes',
+    onCancel: fn()
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    await expect(canvas.getByRole('button', { name: 'Save changes' })).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: 'Cancel' }))
+    await expect(args.onCancel).toHaveBeenCalled()
+    await expect(args.onSubmit).not.toHaveBeenCalled()
+  }
+}
+
+export const Saving: Story = {
+  args: {
+    defaultValues: FILLED_VALUES,
+    submitLabel: 'Save changes',
+    onSubmit: fn(() => new Promise<void>(() => undefined)),
+    onCancel: fn()
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Save changes' }))
+    await expect(await canvas.findByRole('button', { name: 'Saving…' })).toBeDisabled()
+    await expect(canvas.getByRole('button', { name: 'Cancel' })).toBeDisabled()
   }
 }
 

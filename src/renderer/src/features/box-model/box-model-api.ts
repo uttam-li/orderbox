@@ -4,6 +4,7 @@ import type {
   BoxModelError,
   BoxModelListPage,
   BoxModelListQuery,
+  BoxModelOption,
   CreateBoxModelInput,
   UpdateBoxModelInput
 } from '@shared/box-model'
@@ -51,6 +52,9 @@ export function getBoxModelRequestError(error: unknown): BoxModelRequestError {
 export const boxModelApi = {
   list(query: BoxModelListQuery): Promise<BoxModelListPage> {
     return call(() => window.api.boxModels.list(query))
+  },
+  options(): Promise<BoxModelOption[]> {
+    return call(() => window.api.boxModels.options())
   },
   get(id: number): Promise<BoxModelDetail> {
     return call(() => window.api.boxModels.get(id))
