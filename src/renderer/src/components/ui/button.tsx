@@ -4,16 +4,17 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@renderer/lib/utils'
 
 const buttonVariants = cva(
-  "inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 text-sm font-bold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40 disabled:pointer-events-none disabled:bg-secondary disabled:text-[#9b9c92] [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 text-sm font-bold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40 disabled:pointer-events-none disabled:bg-secondary disabled:text-disabled-foreground [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground hover:bg-[#dd9001] active:bg-[#b17816]',
-        destructive: 'bg-destructive text-white hover:bg-destructive/90',
+        default:
+          'bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-active',
+        destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive/90',
         outline: 'border border-border bg-card text-foreground hover:bg-secondary',
         secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
         ghost: 'text-foreground hover:bg-secondary',
-        link: 'h-auto px-0 text-[#1078a3] underline-offset-4 hover:underline'
+        link: 'h-auto px-0 text-link underline-offset-4 hover:underline'
       },
       size: {
         default: 'h-10 px-4',

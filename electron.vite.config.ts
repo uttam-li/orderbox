@@ -1,8 +1,13 @@
+import { realpathSync } from 'node:fs'
 import { resolve } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
 import type { Plugin } from 'vite'
+
+// Canonical casing keeps Windows module IDs identical between the renderer root
+// and alias paths, so dependencies are bundled once.
+const ROOT = realpathSync.native('.')
 
 /**
  * The production HTML carries a strict CSP. In development the React refresh
@@ -34,7 +39,7 @@ export default defineConfig({
     build: { emptyOutDir: true },
     resolve: {
       alias: {
-        '@shared': resolve('src/shared')
+        '@shared': resolve(ROOT, 'src/shared')
       }
     }
   },
@@ -43,16 +48,17 @@ export default defineConfig({
     build: { emptyOutDir: true },
     resolve: {
       alias: {
-        '@shared': resolve('src/shared')
+        '@shared': resolve(ROOT, 'src/shared')
       }
     }
   },
   renderer: {
+    root: resolve(ROOT, 'src/renderer'),
     build: { emptyOutDir: true },
     resolve: {
       alias: {
-        '@renderer': resolve('src/renderer/src'),
-        '@shared': resolve('src/shared')
+        '@renderer': resolve(ROOT, 'src/renderer/src'),
+        '@shared': resolve(ROOT, 'src/shared')
       }
     },
     plugins: [react(), tailwindcss(), devCsp]

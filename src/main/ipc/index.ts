@@ -1,10 +1,25 @@
-import type { NotesRepository } from '../modules/notes/notes.repository'
-import { registerNotesIpc } from './notes'
+import type { AppDatabase } from '../db/database'
+import type { SettingsModule } from '../modules/settings/settings-module'
+import { registerBoxModelIpc } from './box-model'
+import { registerChallanIpc } from './challan'
+import { registerCompanyIpc } from './company'
+import { registerCreditIpc } from './credit'
+import { registerPurchaseOrderIpc } from './purchase-order'
+import { registerSettingsIpc } from './settings'
 
-export interface IpcDependencies {
-  notes: NotesRepository
+export type IpcDependencies = {
+  settings: SettingsModule
 }
 
-export function registerIpc(dependencies: IpcDependencies): void {
-  registerNotesIpc(dependencies.notes)
+/**
+ * Registers every feature's IPC handlers. Each feature validates its own
+ * payloads in Main and checks that the caller is the trusted app frame.
+ */
+export function registerIpc(db: AppDatabase, dependencies: IpcDependencies): void {
+  registerCompanyIpc(db)
+  registerBoxModelIpc(db)
+  registerPurchaseOrderIpc(db)
+  registerChallanIpc(db)
+  registerCreditIpc(db)
+  registerSettingsIpc(dependencies.settings)
 }

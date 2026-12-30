@@ -1,5 +1,6 @@
 import { join } from 'node:path'
 import { BrowserWindow, shell } from 'electron'
+import { initialThemeArgument, type ThemePreference } from '@shared/settings'
 import { isSafeExternalUrl, isTrustedAppUrl } from './security/urls'
 
 function openExternalSafely(url: string): void {
@@ -8,18 +9,24 @@ function openExternalSafely(url: string): void {
   }
 }
 
-export function createMainWindow(): BrowserWindow {
+export type MainWindowOptions = {
+  theme: ThemePreference
+  backgroundColor: string
+}
+
+export function createMainWindow({ theme, backgroundColor }: MainWindowOptions): BrowserWindow {
   const window = new BrowserWindow({
     width: 1200,
     height: 800,
     show: false,
-    title: 'Electron Desktop App',
-    backgroundColor: '#eeefe9',
+    title: 'Orderbox',
+    backgroundColor,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: true
+      sandbox: true,
+      additionalArguments: [initialThemeArgument(theme)]
     }
   })
 
