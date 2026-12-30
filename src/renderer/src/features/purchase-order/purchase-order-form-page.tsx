@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router'
 import type { BoxModelOption } from '@shared/box-model'
 import type { CompanyOption } from '@shared/company'
@@ -11,6 +10,8 @@ import type {
 } from '@shared/purchase-order'
 import { Button } from '@renderer/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@renderer/components/ui/card'
+import { PageFrame } from '@renderer/components/ui/page-frame'
+import { PageHeader } from '@renderer/components/ui/page-header'
 import { getBoxModelRequestError } from '../box-model/box-model-api'
 import { boxModelKeys, useBoxModelOptions } from '../box-model/box-model-queries'
 import { getCompanyRequestError } from '../company/company-api'
@@ -146,6 +147,7 @@ function PurchaseOrderFormPage({ mode }: PurchaseOrderFormPageProps) {
 
   const cancel = mode === 'create' ? backToList : backToPurchaseOrder
   const editOrder = mode === 'edit' && purchaseOrderQuery.data ? purchaseOrderQuery.data : undefined
+  const backLabel = mode === 'create' ? 'Back to purchase orders' : 'Back to purchase order details'
 
   let companies: CompanyOption[] = companiesQuery.data ?? []
   if (editOrder && !companies.some((company) => company.id === editOrder.companyId)) {
@@ -234,25 +236,16 @@ function PurchaseOrderFormPage({ mode }: PurchaseOrderFormPageProps) {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-5 md:px-8">
-      <div>
-        <Button type="button" variant="ghost" size="sm" onClick={cancel}>
-          <ArrowLeft aria-hidden="true" />
-          {mode === 'create' ? 'Purchase Orders' : 'Purchase order details'}
-        </Button>
-      </div>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold tracking-tight">
-          {mode === 'create' ? 'Add purchase order' : 'Edit purchase order'}
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          {mode === 'create'
-            ? 'Record a company order for a box model and its quantity.'
-            : 'Update the purchase order details. Existing specification snapshots are preserved.'}
-        </p>
-      </div>
+    <PageFrame width="form">
+      <PageHeader
+        back={{ label: backLabel, onClick: cancel }}
+        title={mode === 'create' ? 'Add purchase order' : 'Edit purchase order'}
+        description={
+          mode === 'edit' ? 'Existing specification snapshots are preserved.' : undefined
+        }
+      />
       {body}
-    </div>
+    </PageFrame>
   )
 }
 

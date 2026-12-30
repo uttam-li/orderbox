@@ -50,7 +50,7 @@ export const Default: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Edit credit' }))
     await expect(args.onEdit).toHaveBeenCalledWith(42)
 
-    await userEvent.click(canvas.getByRole('button', { name: 'Credits' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Back to credits' }))
     await expect(args.onBack).toHaveBeenCalled()
   }
 }

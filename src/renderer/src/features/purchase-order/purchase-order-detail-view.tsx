@@ -1,12 +1,13 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { ArrowLeft, Pencil, Trash2, TriangleAlert } from 'lucide-react'
+import { Pencil, Trash2, TriangleAlert } from 'lucide-react'
 import type { PurchaseOrderDetail, PurchaseOrderSnapshot } from '@shared/purchase-order'
 import { formatPaise } from '@shared/money'
 import { BoxModelCalculationPreview } from '@renderer/features/box-model/box-model-calculation-preview'
 import { Button } from '@renderer/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@renderer/components/ui/card'
+import { PageFrame } from '@renderer/components/ui/page-frame'
+import { PageHeader } from '@renderer/components/ui/page-header'
 import { formatDateLabel, parseIsoDate } from '@renderer/lib/date'
-import { cn } from '@renderer/lib/utils'
 import { getPurchaseOrderRequestError } from './purchase-order-api'
 
 export type PurchaseOrderDetailState =
@@ -129,17 +130,35 @@ function PurchaseOrderDetailView({
 
   const purchaseOrder = state.status === 'ready' ? state.purchaseOrder : undefined
   const snapshot = purchaseOrder?.snapshot ?? null
+  const headerTitle =
+    state.status === 'ready'
+      ? `Purchase Order ${state.purchaseOrder.poNumber}`
+      : state.status === 'error'
+        ? state.canRetry
+          ? 'Purchase order could not be loaded'
+          : 'Purchase order not found'
+        : undefined
 
   return (
-    <div
-      className={cn('mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-5 md:px-8', className)}
-    >
-      <div>
-        <Button type="button" variant="ghost" size="sm" onClick={onBack}>
-          <ArrowLeft aria-hidden="true" />
-          Purchase Orders
-        </Button>
-      </div>
+    <PageFrame width="record" className={className}>
+      <PageHeader
+        back={{ label: 'Back to purchase orders', onClick: onBack }}
+        title={headerTitle}
+        loading={state.status === 'loading'}
+        description={
+          purchaseOrder
+            ? `${purchaseOrder.companyName} · ${formatOrderDate(purchaseOrder.poDate)}`
+            : undefined
+        }
+        actions={
+          purchaseOrder ? (
+            <Button type="button" variant="outline" onClick={() => onEdit(purchaseOrder.id)}>
+              <Pencil aria-hidden="true" />
+              Edit purchase order
+            </Button>
+          ) : undefined
+        }
+      />
 
       {notice && (
         <p
@@ -153,20 +172,14 @@ function PurchaseOrderDetailView({
       {state.status === 'loading' && (
         <div role="status" className="flex flex-col gap-3">
           <span className="sr-only">Loading purchase order</span>
-          <div className="h-8 w-56 animate-pulse rounded-md bg-secondary/70" />
           <div className="h-64 animate-pulse rounded-md bg-secondary/50" />
         </div>
       )}
 
       {state.status === 'error' && (
         <Card>
-          <CardHeader>
-            <CardTitle>
-              {state.canRetry ? 'Purchase order could not be loaded' : 'Purchase order not found'}
-            </CardTitle>
-          </CardHeader>
           <CardContent className="flex flex-col items-start gap-4">
-            <p className="text-[13px] text-muted-foreground">{state.message}</p>
+            <p className="text-sm text-body">{state.message}</p>
             {state.canRetry && (
               <Button type="button" variant="outline" onClick={onRetry}>
                 Try again
@@ -178,21 +191,6 @@ function PurchaseOrderDetailView({
 
       {purchaseOrder && (
         <>
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-            <div className="flex min-w-0 flex-col gap-1">
-              <h1 className="text-xl font-semibold tracking-tight break-words">
-                Purchase Order {purchaseOrder.poNumber}
-              </h1>
-              <p className="text-sm text-muted-foreground">
-                {purchaseOrder.companyName} · {formatOrderDate(purchaseOrder.poDate)}
-              </p>
-            </div>
-            <Button type="button" variant="outline" onClick={() => onEdit(purchaseOrder.id)}>
-              <Pencil aria-hidden="true" />
-              Edit purchase order
-            </Button>
-          </div>
-
           <Card>
             <CardHeader>
               <CardTitle>Purchase order details</CardTitle>
@@ -300,7 +298,7 @@ function PurchaseOrderDetailView({
           </dialog>
         </>
       )}
-    </div>
+    </PageFrame>
   )
 }
 

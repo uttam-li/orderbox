@@ -68,7 +68,7 @@ export const Default: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Edit box model' }))
     await expect(args.onEdit).toHaveBeenCalledWith(42)
 
-    await userEvent.click(canvas.getByRole('button', { name: 'Box Models' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Back to box models' }))
     await expect(args.onBack).toHaveBeenCalled()
   }
 }

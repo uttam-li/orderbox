@@ -101,7 +101,7 @@ function CompanyForm({
       noValidate
       aria-label="Company"
       onSubmit={(event) => void submit(event)}
-      className={cn('mx-auto w-full max-w-xl', className)}
+      className={cn('mx-auto w-full max-w-2xl', className)}
     >
       <Card className="py-5">
         <CardContent className="flex flex-col gap-5">

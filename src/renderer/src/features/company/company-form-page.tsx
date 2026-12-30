@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router'
 import type { CompanyField, CreateCompanyInput, UpdateCompanyInput } from '@shared/company'
 import { Button } from '@renderer/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@renderer/components/ui/card'
+import { PageFrame } from '@renderer/components/ui/page-frame'
+import { PageHeader } from '@renderer/components/ui/page-header'
 import { getCompanyRequestError } from './company-api'
 import { CompanyForm } from './company-form'
 import {
@@ -88,6 +89,7 @@ function CompanyFormPage({ mode }: CompanyFormPageProps) {
   }
 
   const cancel = mode === 'create' ? backToList : backToCompany
+  const backLabel = mode === 'create' ? 'Back to companies' : 'Back to company details'
 
   let body: ReactNode
   if (mode === 'create') {
@@ -155,25 +157,13 @@ function CompanyFormPage({ mode }: CompanyFormPageProps) {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 py-5 md:px-8">
-      <div>
-        <Button type="button" variant="ghost" size="sm" onClick={cancel}>
-          <ArrowLeft aria-hidden="true" />
-          {mode === 'create' ? 'Companies' : 'Company details'}
-        </Button>
-      </div>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold tracking-tight">
-          {mode === 'create' ? 'Add company' : 'Edit company'}
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          {mode === 'create'
-            ? 'Company details and an optional opening balance.'
-            : 'Update the company name and, while allowed, its opening balance.'}
-        </p>
-      </div>
+    <PageFrame width="form">
+      <PageHeader
+        back={{ label: backLabel, onClick: cancel }}
+        title={mode === 'create' ? 'Add company' : 'Edit company'}
+      />
       {body}
-    </div>
+    </PageFrame>
   )
 }
 

@@ -1,10 +1,11 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { ArrowLeft, Pencil, Trash2, TriangleAlert } from 'lucide-react'
+import { Pencil, Trash2, TriangleAlert } from 'lucide-react'
 import type { ChallanDetail } from '@shared/challan'
 import { Button } from '@renderer/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@renderer/components/ui/card'
+import { PageFrame } from '@renderer/components/ui/page-frame'
+import { PageHeader } from '@renderer/components/ui/page-header'
 import { formatDateLabel, parseIsoDate } from '@renderer/lib/date'
-import { cn } from '@renderer/lib/utils'
 import { getChallanRequestError } from './challan-api'
 
 export type ChallanDetailState =
@@ -79,17 +80,33 @@ function ChallanDetailView({
   }
 
   const challan = state.status === 'ready' ? state.challan : undefined
+  const headerTitle =
+    state.status === 'ready'
+      ? `Challan ${state.challan.challanNumber}`
+      : state.status === 'error'
+        ? state.canRetry
+          ? 'Challan could not be loaded'
+          : 'Challan not found'
+        : undefined
 
   return (
-    <div
-      className={cn('mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-5 md:px-8', className)}
-    >
-      <div>
-        <Button type="button" variant="ghost" size="sm" onClick={onBack}>
-          <ArrowLeft aria-hidden="true" />
-          Challans
-        </Button>
-      </div>
+    <PageFrame width="record" className={className}>
+      <PageHeader
+        back={{ label: 'Back to challans', onClick: onBack }}
+        title={headerTitle}
+        loading={state.status === 'loading'}
+        description={
+          challan ? `${challan.companyName} · ${formatChallanDate(challan.challanDate)}` : undefined
+        }
+        actions={
+          challan ? (
+            <Button type="button" variant="outline" onClick={() => onEdit(challan.id)}>
+              <Pencil aria-hidden="true" />
+              Edit challan
+            </Button>
+          ) : undefined
+        }
+      />
 
       {notice && (
         <p
@@ -103,20 +120,14 @@ function ChallanDetailView({
       {state.status === 'loading' && (
         <div role="status" className="flex flex-col gap-3">
           <span className="sr-only">Loading challan</span>
-          <div className="h-8 w-56 animate-pulse rounded-md bg-secondary/70" />
           <div className="h-64 animate-pulse rounded-md bg-secondary/50" />
         </div>
       )}
 
       {state.status === 'error' && (
         <Card>
-          <CardHeader>
-            <CardTitle>
-              {state.canRetry ? 'Challan could not be loaded' : 'Challan not found'}
-            </CardTitle>
-          </CardHeader>
           <CardContent className="flex flex-col items-start gap-4">
-            <p className="text-[13px] text-muted-foreground">{state.message}</p>
+            <p className="text-sm text-body">{state.message}</p>
             {state.canRetry && (
               <Button type="button" variant="outline" onClick={onRetry}>
                 Try again
@@ -128,21 +139,6 @@ function ChallanDetailView({
 
       {challan && (
         <>
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-            <div className="flex min-w-0 flex-col gap-1">
-              <h1 className="text-xl font-semibold tracking-tight break-words">
-                Challan {challan.challanNumber}
-              </h1>
-              <p className="text-sm text-muted-foreground">
-                {challan.companyName} · {formatChallanDate(challan.challanDate)}
-              </p>
-            </div>
-            <Button type="button" variant="outline" onClick={() => onEdit(challan.id)}>
-              <Pencil aria-hidden="true" />
-              Edit challan
-            </Button>
-          </div>
-
           <Card>
             <CardHeader>
               <CardTitle>Challan details</CardTitle>
@@ -227,7 +223,7 @@ function ChallanDetailView({
           </dialog>
         </>
       )}
-    </div>
+    </PageFrame>
   )
 }
 

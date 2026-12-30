@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router'
 import type { BoxModelField, CreateBoxModelInput, UpdateBoxModelInput } from '@shared/box-model'
 import type { CompanyOption } from '@shared/company'
 import { Button } from '@renderer/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@renderer/components/ui/card'
+import { PageFrame } from '@renderer/components/ui/page-frame'
+import { PageHeader } from '@renderer/components/ui/page-header'
 import { getCompanyRequestError } from '../company/company-api'
 import { companyKeys, useCompanyOptions } from '../company/company-queries'
 import { getBoxModelRequestError } from './box-model-api'
@@ -114,6 +115,7 @@ function BoxModelFormPage({ mode }: BoxModelFormPageProps) {
   const cancel = mode === 'create' ? backToList : backToModel
 
   const editModel = mode === 'edit' && modelQuery.data ? modelQuery.data : undefined
+  const backLabel = mode === 'create' ? 'Back to box models' : 'Back to box model details'
   let companies: CompanyOption[] = companiesQuery.data ?? []
   if (editModel && !companies.some((company) => company.id === editModel.companyId)) {
     companies = [...companies, { id: editModel.companyId, name: editModel.companyName }]
@@ -210,25 +212,14 @@ function BoxModelFormPage({ mode }: BoxModelFormPageProps) {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-5 md:px-8">
-      <div>
-        <Button type="button" variant="ghost" size="sm" onClick={cancel}>
-          <ArrowLeft aria-hidden="true" />
-          {mode === 'create' ? 'Box Models' : 'Box model details'}
-        </Button>
-      </div>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold tracking-tight">
-          {mode === 'create' ? 'Add box model' : 'Edit box model'}
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          {mode === 'create'
-            ? 'Box dimensions, paper, pricing and calculation settings for a company.'
-            : 'Update the box specification. The company cannot be changed.'}
-        </p>
-      </div>
+    <PageFrame width="form">
+      <PageHeader
+        back={{ label: backLabel, onClick: cancel }}
+        title={mode === 'create' ? 'Add box model' : 'Edit box model'}
+        description={mode === 'edit' ? 'The company cannot be changed.' : undefined}
+      />
       {body}
-    </div>
+    </PageFrame>
   )
 }
 

@@ -89,7 +89,7 @@ export const Default: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Edit purchase order' }))
     await expect(args.onEdit).toHaveBeenCalledWith(42)
 
-    await userEvent.click(canvas.getByRole('button', { name: 'Purchase Orders' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Back to purchase orders' }))
     await expect(args.onBack).toHaveBeenCalled()
   }
 }
